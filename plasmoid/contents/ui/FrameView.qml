@@ -384,7 +384,7 @@ FocusScope {
         target.imageSource = root.backendUrl + photo.path + "?w=" + root.imageWidth + "&n=" + (++root.loadSeq);
     }
 
-    function next() {
+    function next(fromUser) {
         if (root.viewState === "error" || root.viewState === "empty" || root.photos.length < 2) return;
         var base = root.loadingPhoto && root.pendingIndex >= 0 ? root.pendingIndex : root.currentIndex;
         if (base < 0) return;
@@ -393,15 +393,15 @@ FocusScope {
             if (root.history.length > 50) root.history.shift();
         }
         root.loadPhoto(root.chooseIndex(base, 1), 1, false);
-        root.onUserActivity();
+        if (fromUser === true) root.onUserActivity();
     }
 
-    function previous() {
+    function previous(fromUser) {
         if (root.viewState === "error" || root.viewState === "empty" || root.photos.length < 2) return;
         var base = root.loadingPhoto && root.pendingIndex >= 0 ? root.pendingIndex : root.currentIndex;
         if (base < 0) return;
         root.loadPhoto(root.chooseIndex(base, -1), -1, false);
-        root.onUserActivity();
+        if (fromUser === true) root.onUserActivity();
     }
 
     function onLayerReady(layer) {
@@ -775,8 +775,8 @@ FocusScope {
     onHeightChanged: sizeDebounce.restart()
 
     Keys.onPressed: function(event) {
-        if (event.key === Qt.Key_Left) { root.previous(); event.accepted = true; }
-        else if (event.key === Qt.Key_Right) { root.next(); event.accepted = true; }
+        if (event.key === Qt.Key_Left) { root.previous(true); event.accepted = true; }
+        else if (event.key === Qt.Key_Right) { root.next(true); event.accepted = true; }
         else if (event.key === Qt.Key_Space) { root.togglePause(); event.accepted = true; }
         else if (event.key === Qt.Key_F) { root.toggleFullscreen(); event.accepted = true; }
         else if (event.key === Qt.Key_Escape && root.hostWindow) { root.quitRequested(); event.accepted = true; }
@@ -1015,8 +1015,8 @@ FocusScope {
         onClicked: root.onUserActivity()
         onDoubleClicked: root.toggleFullscreen()
         onWheel: function(wheel) {
-            if (wheel.angleDelta.y < 0) root.next();
-            else if (wheel.angleDelta.y > 0) root.previous();
+            if (wheel.angleDelta.y < 0) root.next(true);
+            else if (wheel.angleDelta.y > 0) root.previous(true);
         }
     }
 
@@ -1148,7 +1148,7 @@ FocusScope {
             PlayerButton {
                 iconName: "prev"
                 anchors.verticalCenter: parent.verticalCenter
-                onActivated: root.previous()
+                onActivated: root.previous(true)
             }
             PlayerButton {
                 iconName: root.paused ? "play" : "pause"
@@ -1160,7 +1160,7 @@ FocusScope {
             PlayerButton {
                 iconName: "next"
                 anchors.verticalCenter: parent.verticalCenter
-                onActivated: root.next()
+                onActivated: root.next(true)
             }
             PlayerButton {
                 visible: root.compact
