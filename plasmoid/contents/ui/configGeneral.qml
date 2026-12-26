@@ -210,6 +210,29 @@ KCM.SimpleKCM {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
+        // Cabecera con la versión instalada del widget
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.maximumWidth: page.contentMaxWidth
+            Layout.alignment: Qt.AlignHCenter
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC.Label {
+                text: i18n("Marco de Fotos")
+                font.weight: Font.DemiBold
+            }
+            Item { Layout.fillWidth: true }
+            QQC.Label {
+                readonly property string widgetVer: (typeof plasmoid !== "undefined" && plasmoid.metaData && plasmoid.metaData.version)
+                    ? String(plasmoid.metaData.version)
+                    : page.currentVersion
+                visible: widgetVer !== ""
+                text: i18n("Versión del widget: v%1", widgetVer)
+                font: Kirigami.Theme.smallFont
+                opacity: 0.78
+            }
+        }
+
         // ============================================================ servicio
         Rectangle {
             Layout.fillWidth: true

@@ -31,13 +31,19 @@ Item {
         if (!ready || !kenBurnsActive || kenBurnsDuration <= 0) return;
         var px = Math.min(18, Math.max(4, slide.width * 0.012));
         var py = Math.min(10, Math.max(3, slide.height * 0.008));
-        kenZoom.from = 1.0;
-        kenZoom.to = 1.085;
+        // Escala mínima para que al desplazar la foto nunca se vean bordes negros.
+        var minScale = Math.max(
+            1.04,
+            1.0 + (2 * px) / Math.max(1, slide.width) + 0.015,
+            1.0 + (2 * py) / Math.max(1, slide.height) + 0.015
+        );
+        kenZoom.from = minScale;
+        kenZoom.to = minScale + 0.075;
         kenMoveX.from = kenBurnsForward ? -px : px;
         kenMoveX.to = kenBurnsForward ? px : -px;
         kenMoveY.from = kenBurnsForward ? py : -py;
         kenMoveY.to = kenBurnsForward ? -py : py;
-        kenWrapper.scale = 1.0;
+        kenWrapper.scale = kenZoom.from;
         kenTranslate.x = kenMoveX.from;
         kenTranslate.y = kenMoveY.from;
         kenAnim.restart();
