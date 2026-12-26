@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+.pytest_cache/
+
+# Builds / packages
+dist/
+build/
+*.plasmoid
+
+# Datos y credenciales locales (nunca subir)
+config.json
+credentials.json
+web_session.json
+library.json
+cache/
+picker/
+
+# Editores / SO
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store

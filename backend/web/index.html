@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Marco de Fotos · Asistente</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="36" height="36">
+          <rect x="4" y="8" width="40" height="32" rx="7" fill="#1d2742" stroke="#5b8cff" stroke-width="2.5"/>
+          <circle cx="18" cy="20" r="4" fill="#ffcf5c"/>
+          <path d="M9 36l10-11 7 7 5-5 8 9z" fill="#5b8cff"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Marco de Fotos</h1>
+        <p class="subtitle">Asistente de configuración · Google Fotos para KDE Plasma</p>
+      </div>
+    </div>
+    <div class="pills" id="pills" aria-live="polite">
+      <span class="pill" id="pillPhotos">— fotos</span>
+      <span class="pill pill-muted" id="pillSync">Comprobando…</span>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn ghost" id="btnSyncTop">Sincronizar ahora</button>
+      <button type="button" class="btn primary" id="btnOpenFrameTop">Abrir marco a pantalla completa</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Secciones del asistente">
+    <button type="button" class="tab is-active" role="tab" data-tab="status" aria-selected="true">Estado</button>
+    <button type="button" class="tab" role="tab" data-tab="photos" aria-selected="false">Fotos</button>
+    <button type="button" class="tab" role="tab" data-tab="appearance" aria-selected="false">Apariencia</button>
+    <button type="button" class="tab" role="tab" data-tab="weather" aria-selected="false">Clima</button>
+    <button type="button" class="tab" role="tab" data-tab="advanced" aria-selected="false">Avanzado</button>
+    <button type="button" class="tab" role="tab" data-tab="help" aria-selected="false">Ayuda</button>
+  </nav>
+
+  <main>
+    <!-- ============================================================ ESTADO -->
+    <section class="tab-panel is-active" id="tab-status" role="tabpanel">
+      <div class="callout callout-info hidden" id="welcomeCallout">
+        <div class="callout-icon">👋</div>
+        <div class="callout-body">
+          <h3>Bienvenido a tu marco de fotos</h3>
+          <p>Todavía no hay fotos. Elige cómo quieres llenarlo:</p>
+          <div class="callout-actions">
+            <button type="button" class="btn primary" data-goto="photos">Añadir fotos de Google Fotos</button>
+            <button type="button" class="btn ghost" data-goto="appearance">Personalizar el marco</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <article class="stat-card">
+          <span class="stat-label">Fotos en el marco</span>
+          <strong class="stat-value" id="statPhotos">—</strong>
+          <span class="stat-hint" id="statPhotosHint">Listas para mostrarse</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Álbumes compartidos</span>
+          <strong class="stat-value" id="statShared">—</strong>
+          <span class="stat-hint" id="statAlbumsHint">Sin álbumes</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Fotos importadas (Picker)</span>
+          <strong class="stat-value" id="statPicker">—</strong>
+          <span class="stat-hint" id="statPickerHint">Copia local</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Última sincronización</span>
+          <strong class="stat-value stat-value-sm" id="statLastSync">—</strong>
+          <span class="stat-hint" id="statSyncInterval">—</span>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <h2>Sincronización</h2>
+            <span class="badge" id="syncBadge">—</span>
+          </div>
+          <p class="lead" id="syncMessage">—</p>
+          <ul class="error-list hidden" id="syncErrors"></ul>
+          <div class="actions-row">
+            <button type="button" class="btn ghost" id="btnSync">Sincronizar ahora</button>
+            <button type="button" class="btn ghost" data-goto="photos">Gestionar álbumes</button>
+          </div>
+          <p class="fineprint">Los álbumes compartidos se vuelven a leer cada cierto tiempo porque Google caduca las URLs de las fotos. El intervalo se ajusta en <button type="button" class="linklike" data-goto="advanced">Avanzado</button>.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>Pantalla completa y widget</h2>
+          </div>
+          <p class="lead">El marco se puede ver de dos formas: dentro del widget de Plasma o como su propia ventana a pantalla completa (ideal para una pantalla dedicada o un televisor).</p>
+          <div class="actions-row">
+            <button type="button" class="btn primary" id="btnOpenFrame">Abrir marco a pantalla completa</button>
+            <button type="button" class="btn ghost" id="btnOpenWindow">Abrir en ventana</button>
+          </div>
+          <p class="fineprint">Con el marco abierto: <kbd>←</kbd>/<kbd>→</kbd> cambian de foto, <kbd>Espacio</kbd> pausa, <kbd>F</kbd> alterna pantalla completa y <kbd>Esc</kbd> cierra. El widget se añade desde <em>Añadir widgets</em> → <strong>Marco de Fotos</strong>; en sus ajustes solo se indica la dirección del servicio.</p>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <h2>Clima</h2>
+            <span class="badge" id="weatherBadge">—</span>
+          </div>
+          <p class="lead" id="weatherSummary">—</p>
+          <div class="actions-row">
+            <button type="button" class="btn ghost" data-goto="weather">Configurar el clima</button>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <h2>Servicio local</h2>
+            <span class="badge badge-ok">En marcha</span>
+          </div>
+          <p class="lead">El asistente y el marco funcionan con un pequeño servicio que solo escucha en <code id="backendUrlText">http://127.0.0.1:8765</code> de este equipo. Tus credenciales y fotos no salen de aquí.</p>
+          <p class="fineprint">Estado del servicio: <code>systemctl --user status photoframe</code> · Registro: <code>journalctl --user -u photoframe -f</code></p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================= FOTOS -->
+    <section class="tab-panel" id="tab-photos" role="tabpanel">
+      <div class="section-intro">
+        <h2>¿De dónde salen las fotos?</h2>
+        <p>Google ya no permite a las aplicaciones leer toda tu biblioteca de Google Fotos. Por eso hay dos caminos compatibles: un <strong>álbum compartido por enlace</strong> (cómodo y sin cuenta) o la <strong>selección oficial con la Picker API</strong> (eliges tú qué fotos pasan al marco y se guarda una copia local). Puedes combinar los dos. <button type="button" class="linklike" data-goto="help">Más información</button></p>
+      </div>
+
+      <article class="card" id="sharedCard">
+        <div class="card-head">
+          <h2>1 · Álbum compartido por enlace</h2>
+          <span class="badge" id="albumsBadge">—</span>
+        </div>
+        <p class="lead">Pega el enlace de un álbum de Google Fotos que hayas compartido como <em>«Cualquier persona con el enlace»</em>. Es la opción más sencilla: no hay que iniciar sesión y el marco se actualiza solo cuando cambie el álbum. Solo se muestran fotos; los vídeos se omiten.</p>
+        <form id="albumForm" class="inline-form" autocomplete="off">
+          <label class="sr-only" for="albumUrl">Enlace del álbum compartido</label>
+          <input type="url" id="albumUrl" name="url" inputmode="url" placeholder="https://photos.app.goo.gl/…  o  https://photos.google.com/share/…" required>
+          <button type="submit" class="btn primary" id="btnAlbumAdd">Añadir álbum</button>
+        </form>
+        <p class="form-msg error hidden" id="albumError" role="alert"></p>
+        <div id="albumList" class="album-list" aria-live="polite"></div>
+        <p class="empty-note" id="albumEmpty">Aún no has añadido ningún álbum compartido.</p>
+        <p class="fineprint">La lectura de álbumes compartidos usa la página pública de Google Fotos (no es una API oficial) y puede necesitar algún ajuste si Google cambia su web. Para álbumes de varios miles de fotos la primera sincronización puede tardar unos segundos.</p>
+      </article>
+
+      <article class="card" id="pickerCard">
+        <div class="card-head">
+          <h2>2 · Google Photos Picker (API oficial)</h2>
+          <span class="badge" id="pickerConnBadge">Sin configurar</span>
+        </div>
+        <p class="lead">Con la Picker API abres la web de Google Fotos, eliges las fotos que quieras (hasta 2000 por selección) y el marco descarga una copia local en calidad de pantalla. Puedes repetir la selección las veces que haga falta: las fotos se van acumulando y no se duplican. Los vídeos no se importan.</p>
+
+        <details class="subcard" id="pickerCredsDetails" open>
+          <summary><span class="step-dot">a</span> Credenciales de tu proyecto de Google Cloud <span class="summary-state" id="pickerCredsState"></span></summary>
+          <div class="subcard-body">
+            <p>El marco usa tu propio proyecto de Google Cloud (gratuito, para uso personal). Solo hay que hacerlo una vez; los pasos detallados están en <button type="button" class="linklike" data-goto="help" data-anchor="help-picker">Ayuda · Configurar Google Cloud</button>.</p>
+            <div class="redirect-box">
+              <span>URI de redirección autorizada:</span>
+              <code id="redirectUri">http://127.0.0.1:8765/oauth/callback</code>
+              <button type="button" class="btn tiny ghost" id="btnCopyRedirect">Copiar</button>
+            </div>
+            <form id="pickerCredsForm" class="form-grid" autocomplete="off">
+              <div class="field">
+                <label for="pickerClientId">ID de cliente de OAuth</label>
+                <input type="text" id="pickerClientId" spellcheck="false" autocomplete="off" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com">
+              </div>
+              <div class="field">
+                <label for="pickerClientSecret">Secreto de cliente</label>
+                <input type="password" id="pickerClientSecret" spellcheck="false" autocomplete="new-password" placeholder="GOCSPX-…">
+                <span class="hint" id="pickerSecretHint">Se guarda solo en este equipo (permisos 0600).</span>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn primary" id="btnPickerSaveCreds">Guardar credenciales</button>
+                <span class="save-state" id="pickerCredsSaved"></span>
+              </div>
+            </form>
+          </div>
+        </details>
+
+        <details class="subcard" id="pickerPickDetails" open>
+          <summary><span class="step-dot">b</span> Elegir fotos e importarlas <span class="summary-state" id="pickerPickState"></span></summary>
+          <div class="subcard-body">
+            <div class="picker-actions">
+              <button type="button" class="btn primary" id="btnPickerStart">Seleccionar fotos en Google Fotos…</button>
+              <span class="hint" id="pickerStartHint">Se abrirá el navegador para autorizar el acceso y elegir las fotos.</span>
+            </div>
+            <div class="job-box hidden" id="pickerJob" aria-live="polite">
+              <div class="job-head">
+                <span class="spinner" id="jobSpinner"></span>
+                <strong id="jobTitle">—</strong>
+                <span class="job-pct" id="jobPct"></span>
+              </div>
+              <p class="job-message" id="jobMessage">—</p>
+              <div class="progress hidden" id="jobProgressWrap"><div class="progress-bar" id="jobProgressBar"></div></div>
+              <div class="job-links hidden" id="jobLinks"></div>
+              <div class="job-actions">
+                <button type="button" class="btn ghost danger hidden" id="btnPickerCancel">Cancelar selección</button>
+              </div>
+            </div>
+            <div class="picker-footer">
+              <div class="picker-count">
+                <span>Fotos importadas con Picker: <strong id="pickerImported">0</strong></span>
+                <button type="button" class="btn tiny ghost danger" id="btnPickerClear">Borrar fotos importadas</button>
+              </div>
+              <div class="picker-account" id="pickerAccount">
+                <span class="hint" id="pickerAccountText">—</span>
+                <button type="button" class="btn tiny ghost hidden" id="btnPickerDisconnect">Desconectar de Google Fotos</button>
+              </div>
+            </div>
+            <p class="fineprint">Las URLs de descarga de Google caducan a los 60 minutos; por eso el marco guarda su propia copia de las fotos elegidas. Si tu app de Google Cloud está en modo «Prueba», la autorización caduca a los 7 días y tendrás que volver a conectar (o publicar la app).</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <!-- ======================================================== APARIENCIA -->
+    <section class="tab-panel" id="tab-appearance" role="tabpanel">
+      <div class="section-intro">
+        <h2>Apariencia del marco</h2>
+        <p>Estos ajustes se guardan en el servicio y se aplican a la vez en el widget de Plasma y en la ventana a pantalla completa.</p>
+      </div>
+      <div class="appearance-layout">
+        <div class="preview-column">
+          <div class="preview-frame" id="preview" aria-label="Vista previa del marco">
+            <img class="preview-blur" id="previewBlur" alt="" aria-hidden="true">
+            <img class="preview-img" id="previewImg" alt="">
+            <div class="preview-placeholder" id="previewPlaceholder">
+              <span>Vista previa</span>
+              <small>Cuando añadas fotos se verán aquí</small>
+            </div>
+            <div class="preview-dim" id="previewDim"></div>
+            <div class="preview-gradient"></div>
+            <div class="preview-clock" id="previewClock">
+              <div class="pc-time" id="previewTime">21:45</div>
+              <div class="pc-date" id="previewDate">viernes, 25 de diciembre</div>
+              <div class="pc-weather" id="previewWeather">☀️ 12° Despejado</div>
+            </div>
+            <div class="preview-info" id="previewInfo">Mi álbum · 25 dic 2026</div>
+          </div>
+          <p class="fineprint preview-note">La vista previa usa la primera foto de la biblioteca y simula el encuadre, el reloj y la atenuación. El zoom Ken Burns y los fundidos se aprecian mejor en el marco real.</p>
+          <button type="button" class="btn ghost" id="btnPreviewOpen">Ver en el marco real</button>
+        </div>
+
+        <div class="form-column">
+          <article class="card">
+            <div class="card-head">
+              <h2>Reproducción</h2>
+              <span class="save-state" id="apSaved"></span>
+            </div>
+            <div class="field">
+              <label for="apIntervalRange">Tiempo entre fotos</label>
+              <div class="range-row">
+                <input type="range" id="apIntervalRange" min="5" max="300" step="5">
+                <div class="number-suffix"><input type="number" id="apInterval" min="5" max="3600" step="1" aria-label="Segundos entre fotos"><span>s</span></div>
+              </div>
+              <span class="hint">Entre 5 segundos y 1 hora. Valor recomendado: 20–60 s.</span>
+            </div>
+            <div class="field">
+              <label for="apTransition">Transición entre fotos</label>
+              <select id="apTransition">
+                <option value="kenburns">Zoom y paneo suave (Ken Burns) con fundido</option>
+                <option value="fade">Fundido suave</option>
+                <option value="none">Cambio directo, sin efecto</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="apFit">Encuadre de la foto</label>
+              <select id="apFit">
+                <option value="auto">Automático (rellena o desenfoca según la foto)</option>
+                <option value="cover">Rellenar toda la pantalla (recorta lo que sobra)</option>
+                <option value="contain">Ver la foto completa con fondo desenfocado</option>
+              </select>
+            </div>
+            <label class="switch-row">
+              <input type="checkbox" id="apShuffle">
+              <span class="switch"></span>
+              <span class="switch-text"><strong>Orden aleatorio</strong><small>Mezcla las fotos para que no se repita siempre la misma secuencia.</small></span>
+            </label>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Reloj, fecha y clima</h2>
+            </div>
+            <div class="grid-2 grid-2-tight">
+              <label class="switch-row">
+                <input type="checkbox" id="apShowClock">
+                <span class="switch"></span>
+                <span class="switch-text"><strong>Mostrar reloj</strong></span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="apShowDate">
+                <span class="switch"></span>
+                <span class="switch-text"><strong>Mostrar fecha</strong></span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="apUse24h">
+                <span class="switch"></span>
+                <span class="switch-text"><strong>Formato de 24 horas</strong></span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="apShowWeather">
+                <span class="switch"></span>
+                <span class="switch-text"><strong>Mostrar clima</strong><small id="apWeatherHint">Requiere activarlo en la pestaña Clima.</small></span>
+              </label>
+            </div>
+            <div class="field">
+              <label for="apClockCorner">Esquina del reloj</label>
+              <div class="corner-picker" role="radiogroup" aria-label="Esquina del reloj">
+                <button type="button" class="corner-btn" data-corner="topLeft" title="Arriba a la izquierda">↖<span>Arriba izq.</span></button>
+                <button type="button" class="corner-btn" data-corner="topRight" title="Arriba a la derecha">↗<span>Arriba dcha.</span></button>
+                <button type="button" class="corner-btn" data-corner="bottomLeft" title="Abajo a la izquierda">↙<span>Abajo izq.</span></button>
+                <button type="button" class="corner-btn" data-corner="bottomRight" title="Abajo a la derecha">↘<span>Abajo dcha.</span></button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Información y ambiente</h2>
+            </div>
+            <label class="switch-row">
+              <input type="checkbox" id="apShowPhotoInfo">
+              <span class="switch"></span>
+              <span class="switch-text"><strong>Mostrar información de la foto</strong><small>Álbum y fecha de la foto en la esquina inferior.</small></span>
+            </label>
+            <div class="field">
+              <label for="apDim">Oscurecer la foto</label>
+              <div class="range-row">
+                <input type="range" id="apDim" min="0" max="0.85" step="0.05">
+                <output id="apDimOut" class="range-out">35 %</output>
+              </div>
+              <span class="hint">Ayuda a que el reloj se lea mejor sobre fotos claras. 0 % no oscurece nada.</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= CLIMA -->
+    <section class="tab-panel" id="tab-weather" role="tabpanel">
+      <div class="section-intro">
+        <h2>Clima en el marco</h2>
+        <p>El tiempo actual se consulta a <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, que no necesita clave de API. La ubicación se estima por tu dirección IP de forma aproximada; también puedes escribir coordenadas exactas.</p>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <h2>Ubicación</h2>
+            <span class="save-state" id="weatherSaved"></span>
+          </div>
+          <label class="switch-row">
+            <input type="checkbox" id="weatherEnabled">
+            <span class="switch"></span>
+            <span class="switch-text"><strong>Mostrar el clima en el marco</strong><small>El reloj y la fecha se configuran en Apariencia.</small></span>
+          </label>
+          <div class="actions-row">
+            <button type="button" class="btn ghost" id="btnWeatherLocate">Detectar mi ubicación</button>
+            <span class="hint" id="weatherLocateHint">Usa tu IP pública para estimar ciudad y coordenadas.</span>
+          </div>
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="weatherLat">Latitud</label>
+              <input type="number" id="weatherLat" step="0.0001" min="-90" max="90" placeholder="40.4168">
+            </div>
+            <div class="field">
+              <label for="weatherLon">Longitud</label>
+              <input type="number" id="weatherLon" step="0.0001" min="-180" max="180" placeholder="-3.7038">
+            </div>
+          </div>
+          <div class="field">
+            <label for="weatherPlace">Nombre del lugar (opcional)</label>
+            <input type="text" id="weatherPlace" maxlength="120" placeholder="Madrid">
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn primary" id="btnWeatherSave">Guardar y actualizar</button>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <h2>Ahora mismo</h2>
+            <button type="button" class="btn tiny ghost" id="btnWeatherRefresh">Actualizar</button>
+          </div>
+          <div class="weather-now" id="weatherNow">
+            <div class="weather-placeholder">Activa el clima y elige una ubicación para ver el tiempo actual.</div>
+          </div>
+          <p class="fineprint">El clima se actualiza cada 15 minutos y solo se pide cuando el marco lo necesita.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========================================================== AVANZADO -->
+    <section class="tab-panel" id="tab-advanced" role="tabpanel">
+      <div class="section-intro">
+        <h2>Opciones avanzadas</h2>
+        <p>Normalmente no hace falta tocar nada de aquí.</p>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <h2>Sincronización</h2>
+            <span class="save-state" id="advSaved"></span>
+          </div>
+          <div class="field">
+            <label for="advSyncInterval">Cada cuántos minutos resincronizar los álbumes compartidos</label>
+            <div class="number-suffix"><input type="number" id="advSyncInterval" min="5" max="10080" step="1"><span>min</span></div>
+            <span class="hint">Entre 5 minutos y 7 días (10080). Cada 360 minutos (6 h) es un buen equilibrio. Las fotos importadas con Picker no necesitan resincronizarse: están guardadas en local.</span>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <h2>Caché de imágenes</h2>
+          </div>
+          <div class="field">
+            <label for="advCacheMb">Tamaño máximo de la caché</label>
+            <div class="number-suffix"><input type="number" id="advCacheMb" min="64" max="102400" step="64"><span>MB</span></div>
+            <span class="hint">Guarda copias redimensionadas para que el cambio de foto sea instantáneo. Al superar el límite se borran las menos usadas. Mínimo 64 MB.</span>
+          </div>
+        </article>
+      </div>
+      <article class="card">
+        <div class="card-head">
+          <h2>Servicio y archivos</h2>
+        </div>
+        <dl class="kv">
+          <dt>Dirección local</dt><dd><code id="advBackendUrl">http://127.0.0.1:8765</code></dd>
+          <dt>Configuración</dt><dd><code>~/.config/photoframe/config.json</code> (permisos 0600)</dd>
+          <dt>Credenciales OAuth</dt><dd><code>~/.config/photoframe/credentials.json</code> (permisos 0600)</dd>
+          <dt>Biblioteca y fotos importadas</dt><dd><code>~/.local/share/photoframe/</code></dd>
+          <dt>Reiniciar el servicio</dt><dd><code>systemctl --user restart photoframe</code> (el asistente y el marco se reconectan solos)</dd>
+          <dt>Ver registros</dt><dd><code>journalctl --user -u photoframe -f</code></dd>
+        </dl>
+        <p class="fineprint">El servicio escucha solo en 127.0.0.1 y no está expuesto a la red local. Para usarlo en otra máquina no hay que abrir puertos: basta con instalar allí el widget y apuntarlo a la dirección adecuada.</p>
+      </article>
+    </section>
+
+    <!-- ============================================================== AYUDA -->
+    <section class="tab-panel" id="tab-help" role="tabpanel">
+      <div class="section-intro">
+        <h2>Ayuda y limitaciones de Google Fotos</h2>
+      </div>
+      <article class="card">
+        <h2>¿Por qué no puedo iniciar sesión y ver toda mi biblioteca?</h2>
+        <p>Hasta hace poco, la <em>Library API</em> de Google Fotos permitía a las aplicaciones leer toda la biblioteca y los álbumes con el consentimiento del usuario. Google eliminó esos permisos el <strong>31 de marzo de 2025</strong> y ya no existe ninguna forma oficial de que una app externa recorra tu biblioteca completa. Las alternativas legales que quedan son estas dos, y el marco implementa ambas:</p>
+        <div class="help-grid">
+          <div class="help-box">
+            <h3>📎 Álbum compartido por enlace</h3>
+            <p>Funciona con cualquier álbum que hayas compartido como «Cualquier persona con el enlace». No requiere cuenta de Google ni configuración en Cloud. El marco lee la página pública del álbum, que es la misma que ve cualquiera que abra el enlace.</p>
+            <ul>
+              <li>Sin límite práctico de fotos (probado con más de 5000).</li>
+              <li>No es una API oficial: si Google cambia la página, habrá que actualizar el lector.</li>
+              <li>El álbum debe ser público por enlace; las fotos privadas no se pueden leer.</li>
+              <li>Los vídeos no se muestran.</li>
+            </ul>
+          </div>
+          <div class="help-box">
+            <h3>✅ Google Photos Picker (oficial)</h3>
+            <p>Es la vía oficial actual: la app crea una sesión y tú eliges en la web de Google Fotos qué fotos quieres pasar. Google entrega <strong>solo esos elementos</strong>, hasta 2000 por sesión, con URLs de descarga válidas 60 minutos.</p>
+            <ul>
+              <li>Necesitas un proyecto propio en Google Cloud (gratis para uso personal) y pegar aquí un ID y un secreto de cliente OAuth.</li>
+              <li>El marco descarga y guarda una copia local de las fotos elegidas; así siguen disponibles aunque caduque la URL.</li>
+              <li>Para añadir más fotos, repite la selección: se acumulan y no se duplican.</li>
+              <li>En modo «Prueba» el refresh token caduca a los 7 días; publica la app o vuelve a conectar.</li>
+              <li>Los vídeos no se importan.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="fineprint">No se usa (ni se usará) el scraping de la web privada con cookies de tu cuenta: es frágil y va contra las condiciones de Google.</p>
+      </article>
+
+      <article class="card" id="help-picker">
+        <h2>Configurar Google Cloud paso a paso</h2>
+        <p>Solo se hace una vez y se tarda unos minutos. Se necesita un proyecto de Google Cloud; el uso personal no cuesta nada y la Picker API tiene cuota gratuita más que suficiente.</p>
+        <ol class="steps">
+          <li><strong>Crea un proyecto.</strong> Entra en <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud Console</a>, ponle un nombre (por ejemplo «Marco de Fotos») y créalo.</li>
+          <li><strong>Habilita la Photos Picker API.</strong> Ve a <a href="https://console.cloud.google.com/apis/library/photospicker.googleapis.com" target="_blank" rel="noopener">APIs y servicios → Biblioteca → Photos Picker API</a> y pulsa «Habilitar». Elige el proyecto que acabas de crear.</li>
+          <li><strong>Configura la pantalla de consentimiento OAuth.</strong> En <em>APIs y servicios → Pantalla de consentimiento OAuth</em> elige «Externo», completa el nombre de la app y tu correo. En «Usuarios de prueba» añade tu propia cuenta de Google. Si dejas la app en estado «Prueba», la autorización durará 7 días; para que no caduque, publica la app (en una app personal sin verificación verás un aviso de «Google no ha verificado esta aplicación»: entra en «Configuración avanzada» → «Continuar»).</li>
+          <li><strong>Crea el cliente OAuth.</strong> En <em>APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth</em> elige el tipo <strong>«Aplicación de escritorio»</strong>. No hace falta configurar orígenes ni URIs de redirección: el marco usa <code>http://127.0.0.1:8765/oauth/callback</code>, que Google admite automáticamente en este tipo de cliente. Si tu proyecto exige registrar la URI, añádela como URI de redirección autorizada.</li>
+          <li><strong>Copia las credenciales.</strong> Copia el ID de cliente (termina en <code>.apps.googleusercontent.com</code>) y el secreto (empieza por <code>GOCSPX-</code>).</li>
+          <li><strong>Pégalas en el asistente.</strong> Ve a la pestaña <button type="button" class="linklike" data-goto="photos">Fotos</button>, apartado «Credenciales de tu proyecto de Google Cloud», guarda y pulsa «Seleccionar fotos en Google Fotos…». Se abrirá el navegador: autoriza el acceso con tu cuenta y elige las fotos. El marco hace el resto.</li>
+        </ol>
+        <p class="fineprint">Documentación oficial: <a href="https://developers.google.com/photos/picker/guides/get-started" target="_blank" rel="noopener">Photos Picker API · Guía de inicio</a>. Si tu organización bloquea la creación de clientes OAuth, prueba con una cuenta personal de Google.</p>
+      </article>
+
+      <article class="card">
+        <h2>El widget de Plasma y la pantalla completa</h2>
+        <ul class="help-list">
+          <li><strong>Añadir el widget:</strong> clic derecho en el escritorio o panel → <em>Añadir widgets</em> → busca <strong>Marco de Fotos</strong>. Arrástralo al escritorio (mejor si lo haces grande) o al panel.</li>
+          <li><strong>Pantalla completa:</strong> desde el propio marco (botón <kbd>⛶</kbd>), desde este asistente o con <code>photoframe frame</code>. Se abre como ventana independiente; para que arranque al iniciar sesión, añade <code>photoframe frame</code> a «Aplicaciones al inicio» de Plasma o crea un archivo <code>~/.config/autostart/photoframe-frame.desktop</code>.</li>
+          <li><strong>Atajos en pantalla completa:</strong> <kbd>←</kbd>/<kbd>→</kbd> foto anterior/siguiente, <kbd>Espacio</kbd> pausar o reanudar, <kbd>F</kbd> o doble clic para entrar/salir de pantalla completa, <kbd>Esc</kbd> cerrar. Los controles aparecen al mover el ratón.</li>
+          <li><strong>Si el widget dice que el servicio no está activo:</strong> ejecuta <code>systemctl --user status photoframe</code>; si no está en marcha, <code>systemctl --user start photoframe</code>. Los registros están en <code>journalctl --user -u photoframe -f</code>.</li>
+          <li><strong>Abrir este asistente:</strong> desde el botón ⚙ del marco, con <code>photoframe setup</code> o entrando en <a href="/">http://127.0.0.1:8765/</a>.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>Privacidad</h2>
+        <p>Todo funciona en tu equipo. La configuración y las credenciales se guardan en <code>~/.config/photoframe/</code> con permisos de solo lectura para tu usuario (0600). Las fotos importadas con Picker y la caché de imágenes están en <code>~/.local/share/photoframe/</code>. Las conexiones externas son únicamente a Google Fotos (álbumes compartidos y Picker), a Open-Meteo y a un servicio de geolocalización por IP cuando usas «Detectar mi ubicación». El servicio HTTP solo escucha en <code>127.0.0.1</code>.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Marco de Fotos <span id="versionText"></span> · Servicio local para KDE Plasma 6</span>
+    <span><a href="/api/state" target="_blank" rel="noopener">Estado JSON</a> · <a href="/api/slideshow" target="_blank" rel="noopener">Fotos JSON</a></span>
+  </footer>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Dependencias de Marco de Fotos.
+# En Debian/Ubuntu suelen estar disponibles como paquetes del sistema:
+#   sudo apt install python3-requests python3-pil python3-pyside6.qml
+requests>=2.31
+Pillow>=10.0
+PySide6>=6.6

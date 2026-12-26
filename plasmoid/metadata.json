@@ -1,0 +1,24 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Pablo (@Pablo3314)"
+            }
+        ],
+        "BugReportUrl": "https://github.com/Pablo3314/kde-photo-frame/issues",
+        "Category": "Graphics",
+        "Description": "Marco de fotos para Google Fotos: presentación a pantalla completa con reloj, fecha, clima e información de cada foto.",
+        "Description[en]": "Photo frame for Google Photos: fullscreen slideshow with clock, date, weather and photo information.",
+        "EnabledByDefault": true,
+        "Icon": "image-x-generic",
+        "Id": "org.pablo.photoframe",
+        "License": "GPL-3.0-or-later",
+        "Name": "Marco de Fotos",
+        "Name[en]": "Photo Frame",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Pablo3314/kde-photo-frame"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml"
+}
