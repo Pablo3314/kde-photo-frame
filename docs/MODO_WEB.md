@@ -1,47 +1,115 @@
-# Modo web de Google Fotos (sesión ligera con QWebEngine)
+# Modo web de Google Fotos — Guía paso a paso muy detallada
 
-El modo web permite acceder a **toda tu biblioteca de Google Fotos** sin descargar la galería al ordenador y manteniendo un consumo de memoria muy bajo.
+El **modo web** permite mostrar **toda tu biblioteca de Google Fotos** sin descargar la galería al ordenador y manteniendo un consumo mínimo de memoria RAM (no hay ningún navegador abierto mientras funciona el marco).
 
-## Cómo funciona y por qué gasta poca RAM
+---
 
-En lugar de dejar un navegador Chromium/QWebEngine abierto todo el tiempo mostrando el pase de diapositivas:
+## ¿Por qué hay que importar las cookies desde tu navegador habitual?
 
-1. **QWebEngine se usa solo para iniciar sesión.** Se abre una ventana temporal (`frame/weblogin.py`) con un perfil efímero (*off-the-record*) donde inicias sesión en tu cuenta de Google Fotos.
-2. **Se guardan solo las cookies de sesión.** Cuando pulsas *«Guardar sesión y cerrar»*, la ventana se cierra y libera toda la memoria de Chromium.
-3. **El pase de diapositivas sigue siendo QML nativo.** El servicio local consulta la lista de fotos mediante la API web interna de Google Fotos (RPC `lcxiM`) y guarda únicamente los metadatos en la biblioteca local (`library.json`).
-4. **Las fotos se piden bajo demanda.** Solo se descarga la imagen que se está mostrando en cada momento (y las cacheadas hasta el límite configurado en *General → Caché de imágenes*).
+1. **Google cerró en marzo de 2025** los permisos `photoslibrary.*` de su API oficial para leer toda la biblioteca privada.
+2. **Google bloquea el inicio de sesión** en navegadores integrados (como `QWebEngine`) mostrando el aviso *«Es posible que este navegador o aplicación no sea seguro»*.
+3. Tu navegador habitual (**Firefox, Chrome, Chromium, Brave, etc.**) sí inicia sesión normalmente, pero por seguridad protege las cookies `HttpOnly` para que ninguna aplicación externa pueda leerlas sin tu permiso explícito.
 
-De esta forma, durante el uso normal no hay ningún proceso de navegador en memoria.
+Por eso el marco abre tu **navegador predeterminado** y te permite importar las cookies de forma manual, una sola vez, guardándolas únicamente en tu equipo.
 
-## Almacenamiento y seguridad
+> **¿Prefieres no hacer este paso?** En la pestaña **Fotos** del widget tienes dos alternativas sin cookies:
+> - **Álbum compartido público** (la más rápida: pegar un enlace).
+> - **Google Photos Picker API** (OAuth oficial en tu navegador; ver [GOOGLE_PICKER.md](GOOGLE_PICKER.md)).
 
-- Las cookies de sesión y el *User-Agent* se guardan en:
-  ```text
-  ~/.local/share/photoframe/web_session.json
-  ```
-  (o en `$PHOTOFRAME_DATA_DIR/web_session.json` si se ha sobreescrito la variable).
-- El archivo se crea de forma atómica con permisos **`0600`** (solo legible/escribible por tu usuario).
-- El servicio local **nunca devuelve las cookies** en `/api/config` ni en `/api/state`, y el cliente solo las envía a los dominios de Google Fotos necesarios (`google.com`, `photos.google.com`, `*.googleusercontent.com`).
-- Para revocar el acceso en local, pulsa **Desconectar** en la pestaña *Fotos* del widget (o ejecuta `photoframe web disconnect`): se borran `web_session.json` y las fotos del modo web de la biblioteca.
+---
 
-## Uso desde el widget de Plasma
+## Paso 0 — Inicia sesión en Google Fotos en tu navegador habitual
 
-1. Abre la configuración del widget *Marco de Fotos* → pestaña **Fotos**.
+1. Abre **Marco de Fotos → Configuración del widget → pestaña Fotos**.
 2. En **Cuenta de Google (modo web)**, pulsa **Iniciar sesión…**.
-3. Inicia sesión en Google en la ventana que se abre hasta ver tus fotos.
-4. Pulsa **Guardar sesión y cerrar**.
-5. El marco empezará a leer la lista de fotos automáticamente y mostrará el progreso.
+3. Se abrirá una ventana ligera y también se abrirá Google Fotos en tu **navegador predeterminado**.
+4. Asegúrate de iniciar sesión con la cuenta de Google correcta y de que puedes ver tus fotos en `https://photos.google.com/`.
 
-Cuando la sesión caduque, bastará con pulsar **Volver a iniciar sesión…**.
+---
 
-## Uso desde la línea de comandos (CLI)
+## Método A (el más fácil y recomendado): Importar archivo `cookies.txt`
+
+Este método funciona con **Firefox, Chrome, Chromium, Brave, Edge y Vivaldi**.
+
+### En Firefox
+1. Instala la extensión **«Get cookies.txt LOCALLY»** (o cualquier exportador de cookies en formato Netscape que trabaje en local, sin subir datos a Internet).
+2. Ve a la pestaña donde tienes abierto **`https://photos.google.com/`**.
+3. Pulsa el icono de la extensión en la barra superior.
+4. Asegúrate de elegir el formato **Netscape** (`cookies.txt`).
+5. Pulsa **Export** (o **Export All Cookies**) y guarda el archivo (por ejemplo en `Descargas/photos.google.com_cookies.txt`).
+6. Vuelve a la ventana **Conectar Google Fotos** del marco.
+7. Pulsa **Importar archivo cookies.txt…** y elige el archivo que acabas de descargar.
+8. Pulsa **Guardar sesión y cerrar**.
+9. **Importante:** borra el archivo `cookies.txt` de `Descargas` una vez importado (ya queda guardado en el servicio con permisos privados `0600`).
+
+### En Chrome / Chromium / Brave / Edge
+1. Instala una extensión local de exportación en formato Netscape (por ejemplo **«Get cookies.txt LOCALLY»**).
+2. Abre **`https://photos.google.com/`** con tu sesión iniciada.
+3. Pulsa el icono de la extensión → formato **Netscape** → **Export**.
+4. En la ventana **Conectar Google Fotos** del marco, pulsa **Importar archivo cookies.txt…**, selecciona el archivo y pulsa **Guardar sesión y cerrar**.
+5. Borra el archivo exportado de `Descargas`.
+
+> **Nota de seguridad:** el *parser* solo lee las cookies cuyo dominio contiene `google.com` e ignora cualquier otro sitio web aunque esté en el archivo.
+
+---
+
+## Método B (sin instalar ninguna extensión): Copiar la cabecera `Cookie`
+
+Si no quieres instalar ninguna extensión en tu navegador, puedes copiar la cabecera directamente desde las **Herramientas de desarrollador**:
+
+### En Firefox
+1. Con **`https://photos.google.com/`** abierto e iniciada tu sesión, pulsa **`F12`** (o `Ctrl + Shift + I`).
+2. Arriba, abre la pestaña **Red** (*Network*).
+3. Pulsa **`F5`** para recargar la página y ver cómo aparecen peticiones en la lista.
+4. En el filtro de peticiones escribe `photos.google.com` o `batchexecute`.
+5. Haz clic en la primera petición que vaya a **`photos.google.com`** (estado `200`).
+6. En el panel de la derecha, abre **Cabeceras** (*Headers*) → baja hasta **Cabeceras de solicitud** (*Request Headers*).
+7. Busca la línea que empieza por **`Cookie:`**.
+8. Haz clic derecho sobre su valor → **Copiar valor** (o selecciona todo el texto después de `Cookie:` y pulsa `Ctrl + C`).
+9. Vuelve a la ventana **Conectar Google Fotos** del marco, pega ese texto en el cuadro grande (`Ctrl + V`) y pulsa **Guardar sesión y cerrar**.
+
+### En Chrome / Chromium / Brave / Edge
+1. Con **`https://photos.google.com/`** abierto e iniciada tu sesión, pulsa **`F12`** (o `Ctrl + Shift + I`).
+2. Abre la pestaña **Network** (*Red*).
+3. Pulsa **`F5`** para recargar.
+4. Haz clic en la primera petición a **`photos.google.com`** (o una petición `batchexecute` con estado `200`).
+5. En el panel derecho, ve a **Headers** → **Request Headers**.
+6. Busca la línea **`cookie:`**, haz clic derecho sobre el valor → **Copy value** (*Copiar valor*).
+7. Pégalo en la ventana **Conectar Google Fotos** del marco y pulsa **Guardar sesión y cerrar**.
+
+> **Consejo:** el cuadro de texto acepta tanto la línea con el prefijo (`Cookie: SID=...; HSID=...`) como solo el valor (`SID=...; HSID=...`), o incluso el contenido completo de un archivo `cookies.txt` o JSON.
+
+---
+
+## Qué ocurre después de guardar la sesión
+
+1. El servicio local valida que estén las cookies de sesión de Google (`SID`, `SAPISID`, `APISID`, `HSID`, etc.).
+2. Guarda las cookies en:
+   ```text
+   ~/.local/share/photoframe/web_session.json
+   ```
+   (o `$PHOTOFRAME_DATA_DIR/web_session.json`) de forma atómica y con permisos **`0600`** (solo legible por tu usuario).
+3. Empieza a leer automáticamente la lista de fotos (solo los metadatos, **no** descarga la galería completa).
+4. Podrás ver el progreso en **Configuración del widget → Fotos → Cuenta de Google (modo web)**.
+5. Las imágenes se descargan bajo demanda a medida que se muestran en el marco.
+
+---
+
+## Cuándo renovar o desconectar la sesión
+
+- **Si Google caduca la sesión:** verás un aviso en la pestaña **Fotos** (`La sesión de Google Fotos ha caducado`). Solo tienes que repetir el proceso con **Volver a iniciar sesión…**.
+- **Si quieres borrar la sesión:** pulsa **Desconectar** en la pestaña **Fotos** (o ejecuta `photoframe web disconnect`). Se borrarán `web_session.json` y el índice de fotos del modo web.
+
+---
+
+## Comandos CLI (`photoframe`)
 
 ```bash
 # Ver el estado de la sesión y cuántas fotos hay indexadas
 photoframe web status
 photoframe web status --json
 
-# Abrir la ventana de inicio de sesión
+# Abrir la ventana para conectar/importar la sesión
 photoframe web login
 
 # Forzar la sincronización de la lista de fotos
@@ -51,15 +119,19 @@ photoframe web sync
 photoframe web disconnect
 ```
 
-## Requisitos adicionales
+---
 
-El modo web requiere `PySide6` con soporte para **QtWebEngine** (`QtWebEngineWidgets` / `QtWebChannel`) para mostrar la ventana de inicio de sesión.
+## Solución de problemas frecuentes
 
-## Limitaciones y advertencias importantes
+- **«No se encontraron cookies de Google válidas»:** asegúrate de haber iniciado sesión en `photos.google.com` antes de exportar, y de copiar el **valor** de la cabecera `Cookie` (no otra cabecera como `User-Agent` o `Authorization`).
+- **La sesión caduca enseguida:** exporta las cookies de `photos.google.com` (no de una pestaña de incógnito que vayas a cerrar justo después, ni desde un perfil distinto).
+- **Faltan fotos en el índice:** Google omite los vídeos automáticamente (el marco solo muestra fotos). Si usas una cuenta muy grande, el escaneo lee en páginas de 500 elementos hasta un límite de seguridad de 50.000 fotos / 400 páginas.
+- **Error de conexión con el servicio local:** comprueba que está activo con `systemctl --user status photoframe` o inícialo con `systemctl --user start photoframe`.
 
-- **API web interna no documentada:** Google cerró en marzo de 2025 los *scopes* `photoslibrary.*` de la API oficial para leer la biblioteca privada completa. Este modo usa la interfaz web interna de Google Fotos con tu propia sesión, por lo que **puede dejar de funcionar si Google cambia su frontend o protocolo**.
-- **Términos de servicio:** úsalo únicamente con tu propia cuenta y ten en cuenta los términos de servicio de Google.
-- **Inicio de sesión en navegador embebido:** Google puede ocasionalmente bloquear o pedir verificación adicional en navegadores embebidos. La ventana usa un *User-Agent* de Chrome estándar para minimizarlo, pero no puede garantizarse en todas las cuentas.
-- **Solo fotos:** los vídeos se omiten durante el indexado.
-- **Límites de seguridad del escaneo:** por defecto lee en páginas de 500 elementos (con pausa entre peticiones y reintentos ante errores temporales) hasta un tope de 50.000 fotos / 400 páginas.
-- **Alternativas oficiales/públicas:** si prefieres no usar tu sesión web, puedes usar **álbumes compartidos** o **Google Photos Picker API** (ver [GOOGLE_PICKER.md](GOOGLE_PICKER.md)).
+---
+
+## Advertencias de seguridad y términos de servicio
+
+- El servicio local **nunca devuelve tus cookies** en `/api/config` ni en `/api/state`, y solo las envía a dominios de Google (`google.com`, `photos.google.com`, `*.googleusercontent.com`).
+- **No compartas nunca** tu archivo `cookies.txt`, tu cabecera `Cookie` ni `web_session.json`: dan acceso a tu cuenta de Google.
+- **API web interna no documentada:** este modo utiliza la interfaz web interna de Google Fotos con tu propia sesión, por lo que puede dejar de funcionar si Google cambia su protocolo. Úsalo únicamente con tu propia cuenta y teniendo en cuenta los términos de servicio de Google.
