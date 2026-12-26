@@ -190,6 +190,56 @@ def image_cookie_header(cookies: list[dict[str, Any]], host: str | None = None) 
     return "; ".join(f"{name}={value}" for name, value in merged.items())
 
 
+def merge_response_cookies(
+    existing: list[dict[str, Any]],
+    response: Any,
+) -> tuple[list[dict[str, Any]], bool]:
+    """Incorpora cookies nuevas/renovadas (Set-Cookie) devueltas por Google."""
+    jar = getattr(response, "cookies", None)
+    if jar is None:
+        return existing, False
+    try:
+        items = list(jar)
+    except TypeError:
+        return existing, False
+    if not items:
+        return existing, False
+
+    by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for c in existing:
+        by_key[(str(c["name"]), str(c.get("domain") or ".google.com").lower(), str(c.get("path") or "/"))] = dict(c)
+
+    changed = False
+    for cookie in items:
+        name = getattr(cookie, "name", None)
+        value = getattr(cookie, "value", None)
+        if not name or value is None or not _COOKIE_NAME_RE.match(str(name)):
+            continue
+        domain = str(getattr(cookie, "domain", "") or ".google.com").lower()
+        if "google.com" not in domain:
+            continue
+        path = str(getattr(cookie, "path", "") or "/")
+        key = (str(name), domain, path)
+        rec: dict[str, Any] = {
+            "name": str(name),
+            "value": str(value),
+            "domain": domain,
+            "path": path,
+            "secure": bool(getattr(cookie, "secure", True)),
+            "http_only": False,
+        }
+        exp = getattr(cookie, "expires", None)
+        if isinstance(exp, (int, float)) and exp > 0:
+            rec["expiration"] = float(exp)
+        prev = by_key.get(key)
+        if prev is None or prev.get("value") != rec["value"]:
+            by_key[key] = rec
+            changed = True
+    if not changed:
+        return existing, False
+    return list(by_key.values()), True
+
+
 def save_session_file(
     path: Path,
     cookies: Any,
@@ -429,9 +479,11 @@ class GoogleWebClient:
         min_interval: float = MIN_INTERVAL,
         jitter: float = JITTER,
         sleep: Callable[[float], Any] = time.sleep,
+        on_cookies_updated: Callable[[list[dict[str, Any]]], Any] | None = None,
     ):
         self.cookies = sanitize_cookies(cookies)
         self._cookie_header = cookie_header(self.cookies)
+        self._on_cookies_updated = on_cookies_updated
         self._user_agent = (user_agent or BROWSER_UA).strip()
         self._session = session or requests.Session()
         self._timeout = timeout
@@ -473,6 +525,17 @@ class GoogleWebClient:
         )
         return headers
 
+    def _capture_cookies(self, response: Any) -> None:
+        updated, changed = merge_response_cookies(self.cookies, response)
+        if changed:
+            self.cookies = updated
+            self._cookie_header = cookie_header(self.cookies)
+            if self._on_cookies_updated is not None:
+                try:
+                    self._on_cookies_updated(self.cookies)
+                except Exception:  # noqa: BLE001
+                    pass
+
     # ---------------------------------------------------------------- sesión
     def bootstrap(self) -> dict[str, Any]:
         """Carga la página principal y obtiene el token necesario para los RPC."""
@@ -480,6 +543,7 @@ class GoogleWebClient:
             response = self._session.get(PHOTOS_URL, headers=self._page_headers(), timeout=self._timeout)
         except requests.RequestException as exc:
             raise GoogleWebError(f"No se pudo conectar con Google Fotos: {exc}") from exc
+        self._capture_cookies(response)
         final_url = str(getattr(response, "url", "") or PHOTOS_URL)
         host = (urlsplit(final_url).hostname or "").lower()
         if host != "photos.google.com" or "/photos/about" in final_url:

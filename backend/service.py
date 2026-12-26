@@ -959,7 +959,24 @@ class PhotoFrameService:
             raise GoogleWebAuthError(
                 "No hay ninguna sesión iniciada en Google Fotos. Pulsa «Iniciar sesión»."
             )
-        return GoogleWebClient(session["cookies"], user_agent=session.get("user_agent"))
+        user_agent = session.get("user_agent")
+
+        def _persist(updated_cookies: list[dict[str, Any]]) -> None:
+            try:
+                saved = google_web.save_session_file(
+                    self.paths.web_session_file, updated_cookies, user_agent
+                )
+            except Exception:  # noqa: BLE001
+                return
+            if self._image_cache is not None:
+                self._image_cache.set_web_cookies(saved["cookies"])
+                self._image_cache.set_web_cookie_header(google_web.cookie_header(saved["cookies"]))
+
+        return GoogleWebClient(
+            session["cookies"],
+            user_agent=user_agent,
+            on_cookies_updated=_persist,
+        )
 
     def _login_window_open(self) -> bool:
         proc = self._web_login_proc
