@@ -1,5 +1,8 @@
 # Modo web de Google Fotos — Guía paso a paso muy detallada
 
+> [!WARNING]
+> **Aviso importante — las cookies pueden caducar:** Google rota con frecuencia las cookies temporales de seguridad (`__Secure-1PSIDTS`, `__Secure-3PSIDTS`, `SIDCC`). Si ves errores `HTTP 403` o *«La sesión de Google Fotos ha caducado»*, solo tienes que volver a importar un `cookies.txt` con **«Export All Cookies»**. A partir de la **`v1.1.1`**, el marco guarda automáticamente las cookies renovadas (`Set-Cookie`) que devuelve Google para que la sesión dure mucho más. Si no quieres volver a renovar cookies nunca, usa un **álbum compartido público** o la **Google Photos Picker API oficial**.
+
 El **modo web** permite mostrar **toda tu biblioteca de Google Fotos** sin descargar la galería al ordenador y manteniendo un consumo mínimo de memoria RAM (no hay ningún navegador abierto mientras funciona el marco).
 
 ---

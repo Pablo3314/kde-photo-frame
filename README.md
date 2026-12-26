@@ -147,6 +147,9 @@ photoframe web sync               # Sincronizar biblioteca del modo web
 photoframe web disconnect         # Borrar sesión y fotos del modo web
 ```
 
+> [!WARNING]
+> **Importante sobre las cookies del Modo Web:** Google rota periódicamente sus cookies temporales de seguridad (`__Secure-1PSIDTS`, `__Secure-3PSIDTS`, `SIDCC`), por lo que la sesión web **puede caducar** (especialmente si usas la misma cuenta en varios PCs o navegadores). Desde la **`v1.1.1`**, el servicio guarda automáticamente las cookies renovadas que devuelve Google (`Set-Cookie`) para alargar la sesión al máximo. Si prefieres olvidarte por completo de renovarla, usa un **álbum compartido público** (incluyendo álbumes dinámicos por caras/mascotas) o la **Google Photos Picker API oficial**.
+
 ## Privacidad y advertencias
 
 - Las cookies de sesión del modo web se guardan en `~/.local/share/photoframe/web_session.json` con permisos `0600` y nunca se exponen en la API de configuración.
