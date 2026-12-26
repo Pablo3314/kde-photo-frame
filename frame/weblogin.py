@@ -43,7 +43,14 @@ from PySide6.QtWidgets import (  # noqa: E402
 from backend.paths import Paths  # noqa: E402
 from backend.providers import google_web  # noqa: E402
 
-LOGIN_URL = "https://photos.google.com/"
+PHOTOS_URL = "https://photos.google.com/"
+LOGIN_URL = (
+    "https://accounts.google.com/ServiceLogin"
+    "?service=lh2"
+    "&passive=1209600"
+    "&continue=https://photos.google.com/"
+    "&followup=https://photos.google.com/"
+)
 ICON_FILE = ROOT / "assets" / "photoframe.svg"
 DEFAULT_BACKEND = "http://127.0.0.1:8765"
 
@@ -150,24 +157,29 @@ class LoginWindow(QMainWindow):
 
         self.view.urlChanged.connect(self._on_url_changed)
         self.view.loadFinished.connect(self._on_load_finished)
-        self.view.setUrl(QUrl(start_url))
 
-        # Si ya hay una sesión guardada, precargamos sus cookies para no tener
-        # que volver a escribir la contraseña si Google aún la acepta.
-        self._preload_saved_cookies()
+        # Precargamos cookies guardadas ANTES de navegar; si no hay sesión previa,
+        # vamos directamente al formulario de inicio de sesión de Google.
+        has_saved = self._preload_saved_cookies()
+        initial_url = PHOTOS_URL if (has_saved and start_url == LOGIN_URL) else start_url
+        self.view.setUrl(QUrl(initial_url))
 
     # ---------------------------------------------------------- cookies
-    def _preload_saved_cookies(self) -> None:
+    def _preload_saved_cookies(self) -> bool:
         try:
             paths = Paths.default()
             session = google_web.load_session_file(paths.web_session_file)
         except Exception:  # noqa: BLE001
-            return
+            return False
         if not session:
-            return
+            return False
+        cookies = session.get("cookies", [])
+        if not cookies:
+            return False
         store = self.profile.cookieStore()
-        origin = QUrl("https://photos.google.com/")
-        for item in session.get("cookies", []):
+        origin = QUrl(PHOTOS_URL)
+        loaded = 0
+        for item in cookies:
             try:
                 cookie = QNetworkCookie(
                     str(item["name"]).encode("utf-8"), str(item.get("value", "")).encode("utf-8")
@@ -182,8 +194,10 @@ class LoginWindow(QMainWindow):
 
                     cookie.setExpirationDate(QDateTime.fromSecsSinceEpoch(int(expiration)))
                 store.setCookie(cookie, origin)
+                loaded += 1
             except Exception:  # noqa: BLE001 - una cookie rara no debe impedir abrir la ventana
                 continue
+        return loaded > 0
 
     def _on_cookie_added(self, cookie: QNetworkCookie) -> None:
         try:
