@@ -223,8 +223,8 @@ FocusScope {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onEntered: root.onUserActivity()
-            onPositionChanged: root.onUserActivity()
+            onEntered: if (root.controlsVisibleNow) root.onUserActivity()
+            onPositionChanged: if (root.controlsVisibleNow) root.onUserActivity()
             onClicked: {
                 pb.activated();
                 root.onUserActivity();
@@ -1031,7 +1031,7 @@ FocusScope {
                 hideControlsTimer.stop();
             }
         }
-        onPointChanged: root.onUserActivity()
+        onPointChanged: if (hovered) root.onUserActivity()
     }
 
     // ===================================== controles estilo reproductor de vídeo
