@@ -14,6 +14,8 @@ Widget de **KDE Plasma 6** (`org.pablo.photoframe`) que se conecta a **Google Fo
   - **Clima:** activación, detección aproximada por IP, coordenadas exactas, lugar y vista previa actual (vía Open-Meteo, sin clave de API).
   - **General:** dirección del servicio local (`backendUrl`), prueba de conexión, intervalo de resincronización y límite de caché de imágenes.
 - **Doble clic para pantalla completa:** un doble clic sobre el widget o sobre su icono compacto en el panel abre el marco en una ventana propia a pantalla completa.
+- **Encuadre inteligente sin bordes negros (`v1.1.0`):** recorta automáticamente cada foto al formato del widget (incluyendo cuadrado). Si **OpenCV** está instalado detecta caras frontales y centra el encuadre donde hay mayor densidad de caras o la más cercana; si no, usa un mapa de protagonismo (nitidez/bordes, saturación y tonos de piel) sin dependencias extra.
+- **Actualizaciones automáticas opcionales:** en la pestaña **General → Actualizaciones** puedes ver la versión instalada del widget, buscar nuevas *releases* estables en GitHub y activar la actualización automática.
 - **Tres formas de obtener fotos:**
   1. **Cuenta de Google (modo web):** accede a toda tu biblioteca privada sin bajarla al disco. Usa `QWebEngine` solo para iniciar sesión; luego se cierra y el marco sigue siendo QML nativo para gastar muy poca RAM. Detalles y advertencias en [docs/MODO_WEB.md](docs/MODO_WEB.md).
   2. **Álbumes compartidos:** añade enlaces públicos de Google Fotos («Cualquier persona con el enlace»). No requiere cuenta de Google.
@@ -66,6 +68,45 @@ systemctl --user restart photoframe
   ```bash
   sudo dnf install git python3-requests python3-pillow python3-pyside6
   ```
+
+### 5. Opcional: activar detección real de caras (OpenCV)
+
+Por defecto el encuadre inteligente ya funciona con Pillow puro. Si quieres activar además la detección de caras frontales con OpenCV:
+
+- **Debian / Ubuntu / KDE Neon:**
+  ```bash
+  sudo apt install python3-opencv && systemctl --user restart photoframe
+  ```
+- **Arch / EndeavourOS / Manjaro:**
+  ```bash
+  sudo pacman -S python-opencv && systemctl --user restart photoframe
+  ```
+- **Fedora:**
+  ```bash
+  sudo dnf install python3-opencv && systemctl --user restart photoframe
+  ```
+
+### 6. Recargar el widget tras una actualización
+
+Si el widget ya estaba añadido al escritorio y quieres recargarlo limpio sin quedarte con la consola bloqueada:
+
+```bash
+systemctl --user restart plasma-plasmashell
+```
+
+> **Consejo para el modo web:** al exportar tus cookies desde Firefox/Chrome con *Get cookies.txt LOCALLY*, pulsa **«Export All Cookies»** (no solo *Export* de la pestaña actual) para incluir las cookies de `photos.fife.usercontent.google.com`. Consulta todos los pasos en [docs/MODO_WEB.md](docs/MODO_WEB.md).
+
+### 7. Enlace fijo para KDE Store / descargas
+
+```text
+https://github.com/Pablo3314/kde-photo-frame/releases/latest/download/org.pablo.photoframe.plasmoid
+```
+
+### 8. Ver registros si algo falla
+
+```bash
+journalctl --user -u photoframe -n 50 --no-pager
+```
 
 ### Opciones opcionales de `./install.sh`
 
