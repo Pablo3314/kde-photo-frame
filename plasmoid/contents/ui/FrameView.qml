@@ -789,10 +789,12 @@ FocusScope {
         height: root.height
         visible: false
         layer.enabled: root.frameRadius > 0
+        layer.smooth: true
         Rectangle {
             anchors.fill: parent
             radius: root.frameRadius
             color: "#ffffff"
+            antialiasing: true
         }
     }
 
@@ -861,7 +863,7 @@ FocusScope {
         maskEnabled: true
         maskSource: roundedMask
         maskThresholdMin: 0.5
-        maskSpreadAtMin: 0.0
+        maskSpreadAtMin: 1.0
     }
 
     // Borde sutil tipo cristal para el widget redondeado
@@ -871,6 +873,7 @@ FocusScope {
         visible: root.frameRadius > 0
         radius: root.frameRadius
         color: "transparent"
+        antialiasing: true
         border.width: root.controlsVisibleNow ? 1.5 : 1
         border.color: root.controlsVisibleNow ? root.accentBorder : Qt.rgba(1, 1, 1, 0.16)
         Behavior on border.color { ColorAnimation { duration: 220 } }
