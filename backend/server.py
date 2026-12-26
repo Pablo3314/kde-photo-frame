@@ -310,7 +310,16 @@ class PhotoFrameHandler(BaseHTTPRequestHandler):
             raise ServiceError("Parámetro w inválido", 400)
         if width < 160 or width > 4096:
             raise ServiceError("Parámetro w fuera de rango (160-4096)", 400)
-        path, media_type = self.service.image_cache.get(photo, width)
+        aspect: float | None = None
+        raw_ar = (query.get("ar") or [None])[0]
+        if raw_ar is not None and raw_ar != "":
+            try:
+                val = float(raw_ar)
+                if 0.3 <= val <= 3.5:
+                    aspect = round(val, 1)
+            except ValueError:
+                aspect = None
+        path, media_type = self.service.image_cache.get(photo, width, aspect=aspect)
         try:
             body = path.read_bytes()
         except OSError as exc:

@@ -31,8 +31,14 @@ class ImageError(Exception):
     """No se pudo obtener o procesar la imagen."""
 
 
-def _encode_jpeg(source: Path, destination: Path, max_edge: int, quality: int = JPEG_QUALITY) -> None:
-    """Reescala (sin agrandar) y guarda como JPEG en RGB."""
+def _encode_jpeg(
+    source: Path,
+    destination: Path,
+    max_edge: int,
+    quality: int = JPEG_QUALITY,
+    aspect: float | None = None,
+) -> None:
+    """Reescala (sin agrandar), aplica encuadre inteligente opcional y guarda como JPEG en RGB."""
     tmp = destination.with_name(f".{destination.name}.{uuid.uuid4().hex}.tmp")
     try:
         with Image.open(source) as img:
@@ -48,6 +54,10 @@ def _encode_jpeg(source: Path, destination: Path, max_edge: int, quality: int = 
                 img = background
             elif img.mode != "RGB":
                 img = img.convert("RGB")
+            if aspect is not None:
+                from .smartcrop import smart_crop_to_aspect
+
+                img = smart_crop_to_aspect(img, aspect)
             img.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
             img.save(tmp, "JPEG", quality=quality, optimize=True, progressive=True)
         os.replace(tmp, destination)
@@ -118,20 +128,22 @@ class ImageCache:
                 self._locks[key] = lock
             return lock
 
-    def _base_name(self, photo_id: str, width: int) -> str:
+    def _base_name(self, photo_id: str, width: int, aspect: float | None = None) -> str:
         digest = hashlib.sha1(photo_id.encode("utf-8")).hexdigest()[:24]
+        if aspect is not None:
+            return f"{digest}_{int(width)}_a{int(round(aspect * 10))}"
         return f"{digest}_{int(width)}"
 
-    def _paths_for(self, photo_id: str, width: int) -> tuple[Path, Path, Path]:
-        base = self._base_name(photo_id, width)
+    def _paths_for(self, photo_id: str, width: int, aspect: float | None = None) -> tuple[Path, Path, Path]:
+        base = self._base_name(photo_id, width, aspect=aspect)
         return (
             self.cache_dir / f"{base}.jpg",
             self.cache_dir / f"{base}.raw",
             self.cache_dir / f"{base}.raw.meta",
         )
 
-    def _hit(self, photo_id: str, width: int) -> tuple[Path, str] | None:
-        jpg, raw, meta = self._paths_for(photo_id, width)
+    def _hit(self, photo_id: str, width: int, aspect: float | None = None) -> tuple[Path, str] | None:
+        jpg, raw, meta = self._paths_for(photo_id, width, aspect=aspect)
         now = time.time()
         if jpg.exists():
             try:
@@ -206,45 +218,51 @@ class ImageCache:
             pass
 
     # ------------------------------------------------------------------ API
-    def get(self, photo: dict[str, Any], width: int) -> tuple[Path, str]:
+    def get(self, photo: dict[str, Any], width: int, aspect: float | None = None) -> tuple[Path, str]:
         """Devuelve (ruta del fichero cacheado, content-type)."""
         width = int(width)
         photo_id = photo.get("id")
         if not photo_id:
             raise ImageError("Foto inválida")
-        hit = self._hit(photo_id, width)
+        hit = self._hit(photo_id, width, aspect=aspect)
         if hit:
             return hit
 
-        jpg, raw, meta = self._paths_for(photo_id, width)
+        jpg, raw, meta = self._paths_for(photo_id, width, aspect=aspect)
         lock = self._lock_for(jpg.name)
         with lock:
-            hit = self._hit(photo_id, width)
+            hit = self._hit(photo_id, width, aspect=aspect)
             if hit:
                 return hit
             if photo.get("local_file"):
-                self._build_from_local(photo, width, jpg)
+                self._build_from_local(photo, width, jpg, aspect=aspect)
                 self._note_write(jpg.stat().st_size, jpg)
                 return jpg, "image/jpeg"
             if photo.get("base_url"):
-                return self._build_from_remote(photo, width, jpg, raw, meta)
+                return self._build_from_remote(photo, width, jpg, raw, meta, aspect=aspect)
             raise ImageError("La foto no tiene origen local ni remoto")
 
-    def _build_from_local(self, photo: dict[str, Any], width: int, jpg: Path) -> None:
+    def _build_from_local(self, photo: dict[str, Any], width: int, jpg: Path, aspect: float | None = None) -> None:
         source = self.library_dir / str(photo["local_file"])
         if not source.is_file():
             raise ImageError("No se encuentra la copia local de la foto")
-        _encode_jpeg(source, jpg, width)
+        _encode_jpeg(source, jpg, width, aspect=aspect)
 
     def _build_from_remote(
-        self, photo: dict[str, Any], width: int, jpg: Path, raw: Path, meta: Path
+        self,
+        photo: dict[str, Any],
+        width: int,
+        jpg: Path,
+        raw: Path,
+        meta: Path,
+        aspect: float | None = None,
     ) -> tuple[Path, str]:
         data, content_type = self._download_remote(photo, width)
         tmp_src = self.cache_dir / f".{jpg.name}.{uuid.uuid4().hex}.src"
         try:
             tmp_src.write_bytes(data)
             try:
-                _encode_jpeg(tmp_src, jpg, width)
+                _encode_jpeg(tmp_src, jpg, width, aspect=aspect)
             except ImageError:
                 # Formato que Pillow no entiende (p. ej. HEIC): servimos los
                 # bytes originales si Google dijo que eran una imagen.

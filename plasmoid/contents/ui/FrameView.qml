@@ -377,11 +377,17 @@ FocusScope {
         root.loadingPhoto = true;
         target.fadeTo(0, 0);
         target.prepare();
-        target.fitMode = root.computeFitMode(photo);
+        var fit = root.computeFitMode(photo);
+        target.fitMode = fit;
         target.kenBurnsActive = root.transitionName === "kenburns";
         target.kenBurnsForward = root.pendingDirection >= 0;
         target.kenBurnsDuration = Math.max(8000, root.nextInterval() + 1500);
-        target.imageSource = root.backendUrl + photo.path + "?w=" + root.imageWidth + "&n=" + (++root.loadSeq);
+        var arQuery = "";
+        if (fit === 0 && root.width > 0 && root.height > 0) {
+            var ar = Math.max(0.4, Math.min(3.0, Math.round((root.width / root.height) * 10) / 10));
+            arQuery = "&ar=" + ar.toFixed(1);
+        }
+        target.imageSource = root.backendUrl + photo.path + "?w=" + root.imageWidth + arQuery + "&n=" + (++root.loadSeq);
     }
 
     function next(fromUser) {
