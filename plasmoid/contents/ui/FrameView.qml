@@ -1283,10 +1283,20 @@ FocusScope {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
+                    color: "#c2c7d6"
+                    font.pixelSize: root.compact ? 9 : 12
+                    text: "Si es la primera vez en este PC, ejecuta en una terminal:\ncurl -fsSL https://raw.githubusercontent.com/Pablo3314/kde-photo-frame/main/install.sh | bash"
+                }
+
+                Text {
+                    visible: root.viewState === "error" && root.backendUnreachable
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
                     color: "#9aa2b8"
                     font.family: "monospace"
-                    font.pixelSize: root.compact ? 9 : 12
-                    text: "systemctl --user status photoframe"
+                    font.pixelSize: root.compact ? 9 : 11
+                    text: "systemctl --user start photoframe"
                 }
 
                 Row {

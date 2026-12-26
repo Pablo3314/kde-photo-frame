@@ -254,6 +254,15 @@ class PhotoFrameHandler(BaseHTTPRequestHandler):
             elif path == "/api/web/disconnect":
                 self._require(method, "POST")
                 self._json(200, {"ok": True, **self.service.disconnect_web()})
+            elif path == "/api/updates/status":
+                self._require(method, "GET")
+                self._json(200, self.service.updates_status())
+            elif path == "/api/updates/check":
+                self._require(method, "POST")
+                self._json(200, self.service.check_updates())
+            elif path == "/api/updates/apply":
+                self._require(method, "POST")
+                self._json(202, self.service.apply_update())
             elif path.startswith("/img/"):
                 self._require(method, "GET")
                 self._serve_image(path[len("/img/"):], query)

@@ -33,11 +33,27 @@ def _fmt_time(ts: Any) -> str:
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
+    import threading
+    import time
+
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     service = _service()
+
+    def _update_loop() -> None:
+        time.sleep(20)
+        while True:
+            try:
+                cfg = service.config.data.get("updates", {})
+                if cfg.get("auto_check", True):
+                    service.check_updates(auto_apply_if_enabled=bool(cfg.get("auto_update", False)))
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(12 * 3600)
+
+    threading.Thread(target=_update_loop, name="photoframe-update-check", daemon=True).start()
     try:
         serve_forever(service)
     except OSError as exc:

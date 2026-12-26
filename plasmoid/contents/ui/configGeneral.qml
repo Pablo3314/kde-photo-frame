@@ -29,6 +29,14 @@ KCM.SimpleKCM {
     property string savedText: ""
     property string saveError: ""
 
+    property bool updatesLoading: false
+    property bool updatesApplying: false
+    property string currentVersion: ""
+    property string latestVersion: ""
+    property bool updateAvailable: false
+    property string updateError: ""
+    property string updateMessage: ""
+
     function normalizeUrl(value) {
         return Api.normalizeUrl(value);
     }
@@ -97,9 +105,61 @@ KCM.SimpleKCM {
             page.loading = true;
             syncSpin.value = Number(data.sync && data.sync.interval_minutes) || 360;
             cacheSpin.value = Number(data.cache && data.cache.max_mb) || 1024;
+            if (data.updates) {
+                autoCheckBox.checked = data.updates.auto_check !== false;
+                autoUpdateBox.checked = data.updates.auto_update === true;
+            }
+            page.currentVersion = String(data.version || "");
             page.loading = false;
             page.loaded = true;
             page.loadError = "";
+        });
+    }
+
+    function loadUpdatesStatus() {
+        Api.get(page.effectiveUrl, "/api/updates/status", function(ok, status, data) {
+            if (!ok || !data) return;
+            page.currentVersion = String(data.current_version || page.currentVersion);
+            page.latestVersion = String(data.latest_version || "");
+            page.updateAvailable = data.update_available === true;
+            page.updatesApplying = data.updating === true;
+            if (data.last_error) page.updateError = String(data.last_error);
+        });
+    }
+
+    function checkUpdates() {
+        page.updatesLoading = true;
+        page.updateError = "";
+        page.updateMessage = "";
+        Api.post(page.effectiveUrl, "/api/updates/check", {}, function(ok, status, data, detail) {
+            page.updatesLoading = false;
+            if (!ok || !data) {
+                page.updateError = detail || i18n("No se pudo comprobar si hay actualizaciones.");
+                return;
+            }
+            page.currentVersion = String(data.current_version || page.currentVersion);
+            page.latestVersion = String(data.latest_version || "");
+            page.updateAvailable = data.update_available === true;
+            if (page.updateAvailable) {
+                page.updateMessage = i18n("Nueva versión estable disponible: v%1", page.latestVersion);
+            } else {
+                page.updateMessage = i18n("Tienes la última versión estable (v%1).", page.currentVersion);
+            }
+        });
+    }
+
+    function applyUpdate() {
+        page.updatesApplying = true;
+        page.updateError = "";
+        page.updateMessage = i18n("Descargando e instalando la actualización estable…");
+        Api.post(page.effectiveUrl, "/api/updates/apply", {}, function(ok, status, data, detail) {
+            if (!ok) {
+                page.updatesApplying = false;
+                page.updateError = detail || i18n("No se pudo iniciar la actualización.");
+                page.updateMessage = "";
+                return;
+            }
+            page.updateMessage = i18n("Actualización en curso. El servicio y el widget se actualizarán en unos segundos.");
         });
     }
 
@@ -118,7 +178,11 @@ KCM.SimpleKCM {
         page.savedText = "";
         var patch = {
             sync: { interval_minutes: Math.max(5, Math.min(10080, Math.round(syncSpin.value))) },
-            cache: { max_mb: Math.max(64, Math.min(102400, Math.round(cacheSpin.value))) }
+            cache: { max_mb: Math.max(64, Math.min(102400, Math.round(cacheSpin.value))) },
+            updates: {
+                auto_check: autoCheckBox.checked,
+                auto_update: autoUpdateBox.checked
+            }
         };
         Api.patch(page.effectiveUrl, "/api/config", patch, function(ok, status, data, detail) {
             page.saving = false;
@@ -133,6 +197,7 @@ KCM.SimpleKCM {
     Component.onCompleted: {
         page.probe();
         page.loadSettings();
+        page.loadUpdatesStatus();
     }
     onEffectiveUrlChanged: {
         page.probe();
@@ -311,6 +376,85 @@ KCM.SimpleKCM {
                     visible: page.loadError !== "" || page.saveError !== ""
                     type: Kirigami.MessageType.Error
                     text: page.loadError !== "" ? page.loadError : page.saveError
+                }
+            }
+        }
+
+        // ====================================================== actualizaciones
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.maximumWidth: page.contentMaxWidth
+            Layout.alignment: Qt.AlignHCenter
+            implicitHeight: updatesLayout.implicitHeight + Kirigami.Units.largeSpacing * 2
+            radius: Kirigami.Units.cornerRadius
+            color: page.cardColor
+            border.width: 1
+            border.color: page.subtleColor
+
+            ColumnLayout {
+                id: updatesLayout
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                QQC.Label {
+                    Layout.fillWidth: true
+                    text: i18n("Actualizaciones (GitHub Releases)")
+                    font.weight: Font.DemiBold
+                }
+
+                QQC.Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.85
+                    text: page.currentVersion !== ""
+                        ? (page.updateAvailable && page.latestVersion !== ""
+                            ? i18n("Versión instalada: v%1 · Nueva versión estable disponible: v%2", page.currentVersion, page.latestVersion)
+                            : i18n("Versión instalada: v%1", page.currentVersion))
+                        : i18n("Solo se comprueban versiones estables publicadas en el repositorio oficial.")
+                }
+
+                QQC.CheckBox {
+                    id: autoCheckBox
+                    text: i18n("Buscar actualizaciones automáticamente")
+                    checked: true
+                    onToggled: page.scheduleSave()
+                }
+
+                QQC.CheckBox {
+                    id: autoUpdateBox
+                    text: i18n("Actualizar automáticamente cuando salga una versión estable nueva")
+                    checked: false
+                    onToggled: page.scheduleSave()
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+
+                    QQC.Button {
+                        icon.name: "view-refresh"
+                        text: page.updatesLoading ? i18n("Buscando…") : i18n("Buscar actualizaciones")
+                        enabled: !page.updatesLoading && !page.updatesApplying && page.loaded
+                        onClicked: page.checkUpdates()
+                    }
+
+                    QQC.Button {
+                        icon.name: "download"
+                        text: page.updatesApplying ? i18n("Actualizando…") : i18n("Actualizar ahora")
+                        enabled: page.updateAvailable && !page.updatesApplying && !page.updatesLoading
+                        onClicked: page.applyUpdate()
+                    }
+                }
+
+                Kirigami.InlineMessage {
+                    Layout.fillWidth: true
+                    visible: page.updateMessage !== "" || page.updateError !== ""
+                    type: page.updateError !== "" ? Kirigami.MessageType.Error : (page.updateAvailable ? Kirigami.MessageType.Information : Kirigami.MessageType.Positive)
+                    text: page.updateError !== "" ? page.updateError : page.updateMessage
                 }
             }
         }

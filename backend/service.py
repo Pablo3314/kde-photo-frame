@@ -133,6 +133,20 @@ class PhotoFrameService:
         self._web_start_lock = threading.Lock()
         self._web_sync_running = False
         self._web_sync_thread: threading.Thread | None = None
+
+        self._update_lock = threading.Lock()
+        self._update_state: dict[str, Any] = {
+            "current_version": __version__,
+            "latest_version": __version__,
+            "tag": None,
+            "update_available": False,
+            "checked_at": None,
+            "release_url": "https://github.com/Pablo3314/kde-photo-frame/releases",
+            "tarball_url": None,
+            "notes": "",
+            "updating": False,
+            "last_error": None,
+        }
         self._web_sync_cancel: threading.Event | None = None
         self._web_progress: dict[str, int] = {"found": 0, "pages": 0}
         self._web_generation = 0
@@ -165,6 +179,7 @@ class PhotoFrameService:
             "weather_rev": _sha(json.dumps(cfg["weather"], sort_keys=True), 10),
             "sync": cfg["sync"],
             "cache": cfg["cache"],
+            "updates": cfg["updates"],
             "picker": {
                 "client_id": picker_cfg["client_id"],
                 "has_client": bool(picker_cfg["client_id"] and picker_cfg["client_secret"]),
@@ -177,7 +192,7 @@ class PhotoFrameService:
     def update_config(self, patch: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(patch, dict):
             raise ServiceError("Se esperaba un objeto JSON")
-        allowed = {"appearance", "weather", "sync", "cache", "picker"}
+        allowed = {"appearance", "weather", "sync", "cache", "picker", "updates"}
         clean: dict[str, Any] = {}
         for key, value in patch.items():
             if key not in allowed:
@@ -1225,6 +1240,73 @@ class PhotoFrameService:
         except OSError as exc:
             raise ServiceError(f"No se pudo abrir el marco: {exc}", 500) from exc
         return {"started": True, "pid": proc.pid}
+
+    # ======================================================= actualizaciones
+    def updates_status(self) -> dict[str, Any]:
+        with self._update_lock:
+            snap = dict(self._update_state)
+        cfg = self.config.data.get("updates", {"auto_check": True, "auto_update": False})
+        return {"ok": True, **snap, "auto_check": bool(cfg.get("auto_check", True)), "auto_update": bool(cfg.get("auto_update", False))}
+
+    def check_updates(self, *, auto_apply_if_enabled: bool = False) -> dict[str, Any]:
+        from . import updater
+
+        try:
+            info = updater.check_latest_release(__version__, session=self._session)
+        except updater.UpdateError as exc:
+            with self._update_lock:
+                self._update_state["last_error"] = str(exc)
+                self._update_state["checked_at"] = time.time()
+            raise ServiceError(str(exc), 502) from exc
+
+        with self._update_lock:
+            self._update_state.update(
+                {
+                    "current_version": info["current_version"],
+                    "latest_version": info["latest_version"],
+                    "tag": info["tag"],
+                    "update_available": info["update_available"],
+                    "checked_at": info["checked_at"],
+                    "release_url": info["release_url"],
+                    "tarball_url": info["tarball_url"],
+                    "notes": info["notes"],
+                    "last_error": None,
+                }
+            )
+        if auto_apply_if_enabled and info["update_available"]:
+            cfg = self.config.data.get("updates", {})
+            if cfg.get("auto_update"):
+                try:
+                    self.apply_update()
+                except ServiceError:
+                    pass
+        return self.updates_status()
+
+    def apply_update(self) -> dict[str, Any]:
+        from . import updater
+
+        with self._update_lock:
+            if self._update_state.get("updating"):
+                raise ServiceError("Ya hay una actualización en curso.", 409)
+            tarball_url = self._update_state.get("tarball_url")
+            available = bool(self._update_state.get("update_available"))
+            if not available or not tarball_url:
+                raise ServiceError("No hay ninguna versión estable nueva para instalar.", 400)
+            self._update_state["updating"] = True
+            self._update_state["last_error"] = None
+
+        def _worker() -> None:
+            try:
+                updater.install_release_tarball(str(tarball_url), session=self._session)
+            except updater.UpdateError as exc:
+                with self._update_lock:
+                    self._update_state["last_error"] = str(exc)
+            finally:
+                with self._update_lock:
+                    self._update_state["updating"] = False
+
+        threading.Thread(target=_worker, name="photoframe-update", daemon=True).start()
+        return self.updates_status()
 
 
 # Re-export para facilitar imports en tests y CLI.

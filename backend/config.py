@@ -24,6 +24,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "picker": {"client_id": "", "client_secret": ""},
     "sync": {"interval_minutes": 360},
     "cache": {"max_mb": 1024},
+    "updates": {"auto_check": True, "auto_update": False},
     "weather": {"enabled": False, "latitude": None, "longitude": None, "place": ""},
     "appearance": {
         "slide_interval": 20,
@@ -94,6 +95,11 @@ def validate_config(cfg: dict[str, Any]) -> dict[str, Any]:
     cfg["sync"]["interval_minutes"] = int(cfg["sync"]["interval_minutes"])
     _require_number(cfg["cache"]["max_mb"], "max_mb", 64, 102400)
     cfg["cache"]["max_mb"] = int(cfg["cache"]["max_mb"])
+
+    # --- actualizaciones --------------------------------------------------
+    updates = cfg["updates"]
+    _require_bool(updates["auto_check"], "updates.auto_check")
+    _require_bool(updates["auto_update"], "updates.auto_update")
 
     # --- clima ------------------------------------------------------------
     weather = cfg["weather"]

@@ -273,7 +273,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_public_config_shape(self):
         cfg = self.service.public_config()
-        self.assertEqual(set(cfg), {"appearance", "appearance_rev", "weather", "weather_rev", "sync", "cache", "picker", "server", "version"})
+        self.assertEqual(set(cfg), {"appearance", "appearance_rev", "weather", "weather_rev", "sync", "cache", "updates", "picker", "server", "version"})
         self.assertNotIn("albums", cfg)
         self.assertNotIn("client_secret", cfg["picker"])
         self.assertEqual(cfg["picker"], {"client_id": "", "has_client": False, "has_client_secret": False})
