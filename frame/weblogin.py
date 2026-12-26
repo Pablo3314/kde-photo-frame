@@ -200,8 +200,9 @@ def main(argv: list[str] | None = None) -> int:
                 "no es seguro»). Para evitarlo, abre Google Fotos en tu navegador habitual y después importa "
                 "aquí tus cookies de sesión.\n\n"
                 "1. Pulsa «Abrir Google Fotos en el navegador» e inicia sesión en tu cuenta.\n"
-                "2. Exporta tus cookies con una extensión local (formato cookies.txt) o copia la cabecera "
-                "«Cookie» desde Herramientas de desarrollador → Red → cualquier petición a photos.google.com.\n"
+                "2. Exporta **TODAS** las cookies con una extensión local (en «Get cookies.txt LOCALLY» pulsa "
+                "«Export All Cookies», no solo «Export» de la pestaña actual) para incluir también las cookies "
+                "de photos.fife.usercontent.google.com que permiten descargar cada foto.\n"
                 "3. Selecciona el archivo cookies.txt o pega el contenido abajo y pulsa «Guardar sesión»."
             )
             info.setWordWrap(True)

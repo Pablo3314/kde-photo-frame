@@ -79,8 +79,9 @@ class ImageCache:
         self._session.headers.update({"User-Agent": BROWSER_UA})
         self._on_remote_error = on_remote_error
         self._timeout = timeout
-        # Cabecera Cookie de la sesión web (solo se envía a fotos del modo web).
+        # Cookies de la sesión web (solo se envían a fotos del modo web).
         self._web_cookie_header: str | None = None
+        self._web_cookies: list[dict[str, Any]] | None = None
         self._locks: dict[str, threading.Lock] = {}
         self._locks_guard = threading.Lock()
         self._size: int | None = None
@@ -90,6 +91,14 @@ class ImageCache:
     def set_web_cookie_header(self, header: str | None) -> None:
         """Actualiza la cookie usada para descargar fotos del modo web."""
         self._web_cookie_header = header or None
+        if not header:
+            self._web_cookies = None
+
+    def set_web_cookies(self, cookies: list[dict[str, Any]] | None) -> None:
+        """Guarda las cookies completas de la sesión web para enviar las de cada host."""
+        self._web_cookies = list(cookies) if cookies else None
+        if not cookies:
+            self._web_cookie_header = None
 
     # ------------------------------------------------------------- utilidades
     def _cleanup_tmp(self) -> None:
@@ -278,12 +287,22 @@ class ImageCache:
             )
             headers: dict[str, str] | None = None
             if is_web:
+                from urllib.parse import urlsplit
+
+                from .providers import google_web
+
+                host = urlsplit(base_url).hostname or ""
                 headers = {
                     "Referer": "https://photos.google.com/",
                     "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
                 }
-                if self._web_cookie_header:
-                    headers["Cookie"] = self._web_cookie_header
+                cookie_hdr = (
+                    google_web.image_cookie_header(self._web_cookies, host)
+                    if self._web_cookies
+                    else self._web_cookie_header
+                )
+                if cookie_hdr:
+                    headers["Cookie"] = cookie_hdr
             for suffix in suffixes:
                 url = f"{base_url}{suffix}"
                 try:

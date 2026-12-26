@@ -36,7 +36,7 @@ Este método funciona con **Firefox, Chrome, Chromium, Brave, Edge y Vivaldi**.
 2. Ve a la pestaña donde tienes abierto **`https://photos.google.com/`**.
 3. Pulsa el icono de la extensión en la barra superior.
 4. Asegúrate de elegir el formato **Netscape** (`cookies.txt`).
-5. Pulsa **Export** (o **Export All Cookies**) y guarda el archivo (por ejemplo en `Descargas/photos.google.com_cookies.txt`).
+5. Pulsa **Export All Cookies** (**muy importante:** *no* pulses solo *Export* de la pestaña actual, porque Google Fotos sirve las imágenes desde `photos.fife.usercontent.google.com`, que usa su propia cookie `OSID`). Guarda el archivo (por ejemplo en `Descargas/cookies.txt`).
 6. Vuelve a la ventana **Conectar Google Fotos** del marco.
 7. Pulsa **Importar archivo cookies.txt…** y elige el archivo que acabas de descargar.
 8. Pulsa **Guardar sesión y cerrar**.

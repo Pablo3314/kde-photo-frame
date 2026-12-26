@@ -615,6 +615,7 @@ class PhotoFrameService:
             )
             session = google_web.load_session_file(self.paths.web_session_file)
             if session is not None:
+                cache.set_web_cookies(session["cookies"])
                 cache.set_web_cookie_header(google_web.cookie_header(session["cookies"]))
             self._image_cache = cache
             self._image_cache_key = key
@@ -997,6 +998,7 @@ class PhotoFrameService:
         except OSError as exc:
             raise ServiceError(f"No se pudo guardar la sesión de Google Fotos: {exc}", 500) from exc
         if self._image_cache is not None:
+            self._image_cache.set_web_cookies(session["cookies"])
             self._image_cache.set_web_cookie_header(google_web.cookie_header(session["cookies"]))
         meta = self.library.album_meta(WEB_ALBUM_ID)
         if meta and meta.get("last_error"):
@@ -1209,6 +1211,7 @@ class PhotoFrameService:
             removed = self.library.remove_album(WEB_ALBUM_ID)
             self._last_error_resync.pop(WEB_ALBUM_ID, None)
         if self._image_cache is not None:
+            self._image_cache.set_web_cookies(None)
             self._image_cache.set_web_cookie_header(None)
         return {"disconnected": True, "photos_removed": removed, "web": self.web_overview()}
 

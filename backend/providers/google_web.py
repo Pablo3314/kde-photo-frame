@@ -166,6 +166,30 @@ def cookie_header(cookies: list[dict[str, Any]]) -> str:
     return "; ".join(f"{name}={value}" for name, value in by_name.items())
 
 
+def image_cookie_header(cookies: list[dict[str, Any]], host: str | None = None) -> str:
+    """Cabecera ``Cookie`` para descargar imágenes desde hosts de Google Fotos.
+
+    Incluye las cookies de dominio padre (``.google.com`` / ``.googleusercontent.com``)
+    y las específicas del host de imagen (p. ej. ``OSID`` de
+    ``photos.fife.usercontent.google.com``), dando prioridad a las más específicas.
+    """
+    target = (host or "").strip().lower()
+    general: dict[str, str] = {}
+    specific: dict[str, str] = {}
+    for cookie in cookies:
+        domain = str(cookie.get("domain") or "").strip().lower()
+        name = str(cookie["name"])
+        value = str(cookie.get("value") or "")
+        if not domain or domain in ("google.com", ".google.com"):
+            general[name] = value
+        elif target and (target == domain or target == domain.lstrip(".") or target.endswith("." + domain.lstrip("."))):
+            specific[name] = value
+        elif domain in ("googleusercontent.com", ".googleusercontent.com", "photos.fife.usercontent.google.com"):
+            general.setdefault(name, value)
+    merged = {**general, **specific}
+    return "; ".join(f"{name}={value}" for name, value in merged.items())
+
+
 def save_session_file(
     path: Path,
     cookies: Any,
