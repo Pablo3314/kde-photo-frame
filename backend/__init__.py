@@ -1,6 +1,6 @@
 """Marco de Fotos: backend local para el widget de KDE Plasma."""
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 APP_NAME = "Marco de Fotos"
 APP_ID = "photoframe"
 

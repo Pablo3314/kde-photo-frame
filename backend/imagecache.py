@@ -258,6 +258,9 @@ class ImageCache:
                 pass
 
     def _download_remote(self, photo: dict[str, Any], width: int) -> tuple[bytes, str]:
+        import logging
+
+        logger = logging.getLogger("photoframe.imagecache")
         last_error = "error desconocido"
         current = photo
         for attempt in range(2):
@@ -266,35 +269,49 @@ class ImageCache:
                 last_error = "URL remota inválida"
                 break
             is_web = current.get("provider") == "google_web"
-            suffix = f"=w{int(width)}-h{int(width)}" + ("-k-no" if is_web else "")
-            url = f"{base_url}{suffix}"
-            headers = None
-            if is_web and self._web_cookie_header:
-                headers = {"Cookie": self._web_cookie_header}
-            try:
-                if headers:
-                    response = self._session.get(url, timeout=self._timeout, headers=headers)
-                else:
-                    response = self._session.get(url, timeout=self._timeout)
-            except requests.RequestException as exc:
-                last_error = str(exc)
-                response = None
-            if response is not None:
-                if response.status_code == 200 and response.content:
-                    content_type = (
-                        response.headers.get("Content-Type", "image/jpeg")
-                        .split(";")[0]
-                        .strip()
-                        .lower()
-                    )
-                    if not content_type.startswith("image/") and not content_type.startswith(
-                        "application/octet-stream"
-                    ):
-                        last_error = f"tipo de contenido inesperado: {content_type}"
+            # Para fotos del modo web probamos primero -k-no (como la web de Google Fotos)
+            # y si Google rechaza ese sufijo caemos a variantes estándar.
+            suffixes = (
+                [f"=w{int(width)}-h{int(width)}-k-no", f"=w{int(width)}-h{int(width)}-no", f"=w{int(width)}-h{int(width)}"]
+                if is_web
+                else [f"=w{int(width)}-h{int(width)}"]
+            )
+            headers: dict[str, str] | None = None
+            if is_web:
+                headers = {
+                    "Referer": "https://photos.google.com/",
+                    "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+                }
+                if self._web_cookie_header:
+                    headers["Cookie"] = self._web_cookie_header
+            for suffix in suffixes:
+                url = f"{base_url}{suffix}"
+                try:
+                    if headers:
+                        response = self._session.get(url, timeout=self._timeout, headers=headers)
                     else:
-                        return response.content, content_type
-                else:
-                    last_error = f"HTTP {response.status_code}"
+                        response = self._session.get(url, timeout=self._timeout)
+                except requests.RequestException as exc:
+                    last_error = str(exc)
+                    response = None
+                if response is not None:
+                    if response.status_code == 200 and response.content:
+                        content_type = (
+                            response.headers.get("Content-Type", "image/jpeg")
+                            .split(";")[0]
+                            .strip()
+                            .lower()
+                        )
+                        if not content_type.startswith("image/") and not content_type.startswith(
+                            "application/octet-stream"
+                        ):
+                            last_error = f"tipo de contenido inesperado: {content_type}"
+                            logger.warning("Imagen %s devolvió %s (sufijo=%s)", current.get("id"), last_error, suffix)
+                        else:
+                            return response.content, content_type
+                    else:
+                        last_error = f"HTTP {response.status_code}"
+                        logger.warning("Imagen %s falló con %s (sufijo=%s)", current.get("id"), last_error, suffix)
             # La URL puede haber caducado (Google las rota): pedimos al
             # servicio que resincronice el álbum y nos dé una URL nueva.
             if attempt == 0 and self._on_remote_error is not None:

@@ -635,7 +635,8 @@ class WebImageCacheTests(unittest.TestCase):
             self.assertTrue(path.is_file())
             method, url, kwargs = session.calls[0]
             self.assertEqual(url, "https://photos.fife.usercontent.google.com/pw/ABC=w640-h640-k-no")
-            self.assertEqual(kwargs["headers"], {"Cookie": "SID=abc; SAPISID=def"})
+            self.assertEqual(kwargs["headers"]["Cookie"], "SID=abc; SAPISID=def")
+            self.assertEqual(kwargs["headers"]["Referer"], "https://photos.google.com/")
 
             # Una foto de álbum compartido no lleva cookies ni -k-no.
             shared = {
