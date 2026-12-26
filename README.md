@@ -26,22 +26,55 @@ Widget de **KDE Plasma 6** (`org.pablo.photoframe`) que se conecta a **Google Fo
 - `requests` y `Pillow` (`requirements.txt`)
 - `PySide6` (necesario para la ventana a pantalla completa; y `QtWebEngine` si se usa el modo web)
 
-## Instalación
+## Instalación rápida (copiar y pegar)
 
-Desde la raíz del proyecto (no requiere permisos de `root`):
+> **Importante:** si instalaste solo el archivo `.plasmoid` desde KDE Store y te aparece `Unit photoframe.service could not be found` o *«No se pudo conectar con el servicio local»*, ejecuta el comando de abajo para instalar el servicio completo.
+
+### 1. Instalar todo (primera vez)
 
 ```bash
-./install.sh
+git clone https://github.com/Pablo3314/kde-photo-frame.git && cd kde-photo-frame && ./install.sh
 ```
 
-Opciones útiles:
+### 2. Actualizar una instalación existente
+
+```bash
+cd kde-photo-frame && git pull && ./install.sh
+```
+
+### 3. Comprobar o reiniciar el servicio local
+
+```bash
+systemctl --user status photoframe
+```
+
+```bash
+systemctl --user restart photoframe
+```
+
+### 4. Requisitos (si `./install.sh` avisa de que falta algo)
+
+- **Debian / Ubuntu / KDE Neon:**
+  ```bash
+  sudo apt install git python3-requests python3-pil python3-pyside6.qml
+  ```
+- **Arch / EndeavourOS / Manjaro:**
+  ```bash
+  sudo pacman -S git python-requests python-pillow pyside6
+  ```
+- **Fedora:**
+  ```bash
+  sudo dnf install git python3-requests python3-pillow python3-pyside6
+  ```
+
+### Opciones opcionales de `./install.sh`
 
 - `./install.sh --no-plasmoid` — no instala ni actualiza el widget de Plasma.
 - `./install.sh --no-service` — no crea ni activa el servicio `systemd` de usuario.
 - `./install.sh --no-desktop` — no crea accesos directos en el menú de aplicaciones.
 - `PHOTOFRAME_PYTHON=/ruta/a/python3 ./install.sh` — usa un intérprete específico.
 
-El instalador copia la aplicación a `~/.local/share/photoframe/app`, crea el lanzador `~/.local/bin/photoframe`, instala el widget `org.pablo.photoframe` y configura el servicio de usuario `photoframe`.
+El instalador copia la aplicación a `~/.local/share/photoframe/app`, crea el lanzador `~/.local/bin/photoframe`, instala el widget `org.pablo.photoframe` y activa el servicio de usuario `photoframe` (arranca automáticamente en cada inicio de sesión).
 
 ## Uso
 
