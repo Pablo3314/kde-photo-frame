@@ -860,8 +860,8 @@ FocusScope {
         visible: root.frameRadius > 0
         maskEnabled: true
         maskSource: roundedMask
-        maskThresholdMin: 0.3
-        maskSpreadAtMin: 0.8
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 0.0
     }
 
     // Borde sutil tipo cristal para el widget redondeado
