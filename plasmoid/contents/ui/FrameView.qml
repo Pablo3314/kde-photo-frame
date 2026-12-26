@@ -1285,7 +1285,7 @@ FocusScope {
                     wrapMode: Text.WordWrap
                     color: "#c2c7d6"
                     font.pixelSize: root.compact ? 9 : 12
-                    text: "Si es la primera vez en este PC, ejecuta en una terminal:\ncurl -fsSL https://raw.githubusercontent.com/Pablo3314/kde-photo-frame/main/install.sh | bash"
+                    text: "Si es la primera vez en este PC, ejecuta en una terminal:\ngit clone https://github.com/Pablo3314/kde-photo-frame.git && cd kde-photo-frame && ./install.sh"
                 }
 
                 Text {

@@ -16,7 +16,7 @@
         "License": "GPL-3.0-or-later",
         "Name": "Marco de Fotos",
         "Name[en]": "Photo Frame",
-        "Version": "1.0.0",
+        "Version": "1.0.1",
         "Website": "https://github.com/Pablo3314/kde-photo-frame"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
