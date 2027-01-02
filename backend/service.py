@@ -1189,15 +1189,13 @@ class PhotoFrameService:
                 ) from exc
             return {"started": True, "already_open": False, "pid": getattr(result, "pid", None)}
         try:
-            env = dict(os.environ)
-            env.setdefault("QT_QPA_PLATFORMTHEME", env.get("QT_QPA_PLATFORMTHEME", "kde"))
             proc = subprocess.Popen(
                 cmd,
                 cwd=str(self.paths.install_root),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 start_new_session=True,
-                env=env,
+                env=self._gui_env(),
             )
             self._web_login_proc = proc
         except OSError as exc:
@@ -1233,6 +1231,48 @@ class PhotoFrameService:
         return {"disconnected": True, "photos_removed": removed, "web": self.web_overview()}
 
     # ================================================================ marco
+    @staticmethod
+    def _gui_env() -> dict[str, str]:
+        """Construye el entorno gráfico leyendo la sesión activa desde systemd.
+
+        Evita que las ventanas fallen en silencio si el servicio arrancó antes
+        del compositor o al cambiar entre Plasma (wayland-0) e Hyprland (wayland-1).
+        """
+        env = dict(os.environ)
+        keys = (
+            "WAYLAND_DISPLAY",
+            "DISPLAY",
+            "XDG_CURRENT_DESKTOP",
+            "XDG_SESSION_TYPE",
+            "XDG_SESSION_DESKTOP",
+            "HYPRLAND_INSTANCE_SIGNATURE",
+            "SWAYSOCK",
+            "QT_QPA_PLATFORM",
+            "QT_QPA_PLATFORMTHEME",
+        )
+        try:
+            res = subprocess.run(
+                ["systemctl", "--user", "show-environment"],
+                capture_output=True,
+                text=True,
+                timeout=3,
+                check=False,
+            )
+            if res.returncode == 0:
+                for line in res.stdout.splitlines():
+                    if "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    if k in keys and v:
+                        # Quitar posibles comillas simples de systemctl ($'...')
+                        if v.startswith("$'") and v.endswith("'"):
+                            v = v[2:-1]
+                        env[k] = v
+        except Exception:  # noqa: BLE001 - sin systemd seguimos con os.environ
+            pass
+        env.setdefault("QT_QPA_PLATFORMTHEME", "kde")
+        return env
+
     def open_frame(self, fullscreen: bool = True) -> dict[str, Any]:
         main_py = self.paths.install_root / "frame" / "main.py"
         if not main_py.is_file():
@@ -1246,15 +1286,13 @@ class PhotoFrameService:
                 raise ServiceError(f"No se pudo abrir el marco: {exc}", 500) from exc
             return {"started": True, "pid": getattr(result, "pid", None)}
         try:
-            env = dict(os.environ)
-            env.setdefault("QT_QPA_PLATFORMTHEME", env.get("QT_QPA_PLATFORMTHEME", "kde"))
             proc = subprocess.Popen(
                 cmd,
                 cwd=str(self.paths.install_root),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 start_new_session=True,
-                env=env,
+                env=self._gui_env(),
             )
             self._frame_proc = proc
         except OSError as exc:
